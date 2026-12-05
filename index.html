@@ -61,6 +61,13 @@ body:has(#overlay.intro) #cross{display:none}
 #setupBox{position:absolute;left:10px;right:10px;top:calc(104px + env(safe-area-inset-top));pointer-events:auto;background:#000c;box-shadow:0 0 0 2px #333;padding:8px 10px;display:none}
 #setupBox label{display:flex;align-items:center;gap:8px;margin:6px 0;min-height:32px}#setupBox input[type=range]{flex:1;accent-color:#b22;height:28px}
 #setupBox .tog{position:static;min-height:40px;padding:4px 10px}
+#frame{position:fixed;left:22%;top:30%;width:56%;height:40%;z-index:3;pointer-events:none;display:none}
+#shutter{left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;background:#d8d4c8;color:#111;
+  box-shadow:0 0 0 3px #000,inset 0 0 0 4px #000,inset 0 0 0 8px #b22,inset -5px -7px 0 6px #0004;display:none}
+#shutter:active{transform:translateX(-50%) translateY(2px)}#shutter.cd{filter:brightness(.45) saturate(.3)}
+#polaroid{position:fixed;z-index:7;pointer-events:none;left:50%;top:42%;background:#e9e4d6;padding:6px 6px 4px;box-shadow:0 0 0 2px #000,6px 6px 0 #0009;display:none;flex-direction:column;align-items:center;gap:4px}
+#polaroid canvas{display:block}
+#goPhoto{max-width:150px;max-height:190px;image-rendering:pixelated;box-shadow:0 0 0 2px #000,0 0 0 5px #e9e4d6;display:none}
 #loader{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#c22;font-size:18px;letter-spacing:3px}
 #loader .bar{width:160px;height:10px;box-shadow:0 0 0 2px #000,0 0 0 4px #c22;overflow:hidden}
 #loader .bar i{display:block;height:100%;width:40%;background:#c22;animation:ld 1s steps(8) infinite}@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
@@ -71,7 +78,8 @@ body:has(#overlay.intro) #cross{display:none}
 </head><body>
 <div id="loader"><div>LOADING</div><div class="bar"><i></i></div><div class="err"></div></div>
 <video id="cam" playsinline muted autoplay></video>
-<div id="cross"></div><div id="muzzle"></div>
+<div id="cross"></div><div id="muzzle"></div><canvas id="frame"></canvas>
+<div id="polaroid"><div id="polImg"></div><div id="polCap"></div></div>
 <div id="dmg"></div><div id="edge"></div><div id="flash"></div><div id="bossbar"><div id="bossfill"></div></div>
 <div id="hud">
   <div id="tl"><span id="hearts"></span></div>
@@ -82,11 +90,12 @@ body:has(#overlay.intro) #cross{display:none}
   <button class="btn" id="mark" data-px="MARK BREACH"></button>
   <button class="btn" id="begin" data-px="BEGIN"></button>
   <button class="btn" id="floorBtn" data-px="SET FLOOR"></button>
+  <button class="btn" id="shutter" data-px="SNAP" data-s="3" data-c="#111" aria-label="Take photo"></button>
   <div id="setupBox">
     <label><span data-px="HEIGHT" data-s="2"></span><input id="hgt" type="range" min="0.8" max="2" step="0.05" value="1.4"><span id="hgtV"></span></label>
     <label><span data-px="LENS" data-s="2"></span><input id="lens" type="range" min="50" max="85" step="1" value="67"><span id="lensV"></span></label>
     <label><span data-px="SYNC" data-s="2"></span><input id="lag" type="range" min="0" max="250" step="10" value="130"><span id="lagV"></span></label>
-    <label><button class="btn tog" id="pixTog"></button></label>
+    <label><button class="btn tog" id="pixTog"></button><button class="btn tog" id="modeTog"></button></label>
   </div>
 </div>
 <div id="overlay" class="intro">
@@ -107,8 +116,8 @@ body:has(#overlay.intro) #cross{display:none}
  </div>
  <div id="go" class="panel">
   <div data-px="YOU GOT EATEN" data-s="4" data-c="#e22"></div>
-  <div id="goStats"></div>
-  <button class="btn" id="share" data-px="SHARE" data-s="3" style="background:#123a24"></button>
+  <img id="goPhoto" alt="Your overrun room"><div id="goStats"></div>
+  <button class="btn" id="share" data-px="SHARE PHOTO" data-s="3" style="background:#123a24"></button>
   <button class="btn" id="again" data-px="PLAY AGAIN" data-s="3"></button>
   <button class="btn" id="resetup" data-px="RE-SETUP ROOM" data-s="2" style="background:#222"></button>
   <div id="goNote"></div>
@@ -137,7 +146,8 @@ const $=id=>document.getElementById(id);
 const QS=new URLSearchParams(location.search);
 const MAG=8, MAX_HP=5, BREACH_DIST=3.5;let FLOOR=-1.4;
 const S={mode:"title",hp:MAX_HP,ammo:MAG,reloading:false,score:0,combo:0,comboT:0,wave:0,toSpawn:0,spawnT:0,gyro:false,breaches:[],boss:false};
-const CFG={pixelCam:true};try{if(localStorage.sotdPixCam==="0")CFG.pixelCam=false}catch(e){}
+const CFG={pixelCam:true,weapon:"gun"};try{if(localStorage.sotdPixCam==="0")CFG.pixelCam=false;if(localStorage.sotdWeapon==="camera")CFG.weapon="camera"}catch(e){}
+if(QS.get("weapon")==="camera")CFG.weapon="camera";
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 // ============ pixel font (5x7, code-built; edit FD to restyle) ============
@@ -246,7 +256,7 @@ function resetRun(){S.hp=MAX_HP;S.score=0;S.combo=0;S.wave=0;S.ammo=MAG;S.reload
   for(const z of zombies.slice())killZ(z,true);for(const b of S.breaches){b.hp=0;if(b.crack){scene.remove(b.crack);b.crack=null}}
   clearParts();$("dmg").style.opacity=0}
 function startSetup(){resetRun();S.mode="setup";for(const b of S.breaches){scene.remove(b.mesh)}S.breaches=[];
-  ["mark","begin","floorBtn"].forEach(i=>$(i).style.display="flex");$("setupBox").style.display="block";$("reload").style.display="none";ghost.visible=false;ring.visible=false;
+  ["mark","begin","floorBtn"].forEach(i=>$(i).style.display="flex");$("setupBox").style.display="block";$("reload").style.display="none";$("shutter").style.display="none";updWeapon();ghost.visible=false;ring.visible=false;
   flashMsg("1) AIM AT THE FLOOR, SET FLOOR\n2) AIM AT DOORS, MARK BREACH\n3) BEGIN"+(S.motionNote?"\n"+S.motionNote:""),5000);hud()}
 // floor plane + calibration ghost
 const ring=new THREE.Mesh(new THREE.RingGeometry(.25,.32,16),new THREE.MeshBasicMaterial({color:0x33ff66,transparent:true,opacity:.7,side:2,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring);ring.visible=false;
@@ -262,6 +272,8 @@ $("floorBtn").onclick=e=>{e.stopPropagation();const d=new THREE.Vector3(0,0,-1).
 const lensLbl=()=>pxSet($("lensV"),LENS+"°",{s:2}),lagLbl=()=>pxSet($("lagV"),LAG+"MS",{s:2});
 $("hgt").oninput=e=>setFloor(+e.target.value);$("lens").oninput=e=>{LENS=+e.target.value;lensLbl();updFov();try{localStorage.sotdL=LENS}catch(e){}};
 $("lag").oninput=e=>{LAG=+e.target.value;lagLbl();try{localStorage.sotdLag2=LAG}catch(e){}};
+$("modeTog").onclick=e=>{e.stopPropagation();CFG.weapon=CFG.weapon==="camera"?"gun":"camera";try{localStorage.sotdWeapon=CFG.weapon}catch(e){}updWeapon();hud();vib(10);flashMsg(CFG.weapon==="camera"?"CAMERA: SNAP ZOMBIES\nINSIDE THE FRAME":"GUN: TAP TO SHOOT",2000)};
+$("shutter").onclick=e=>{e.stopPropagation();snap()};
 $("pixTog").onclick=e=>{e.stopPropagation();CFG.pixelCam=!CFG.pixelCam;try{localStorage.sotdPixCam=CFG.pixelCam?"1":"0"}catch(e){}updPixCam()};
 try{if(localStorage.sotdH)$("hgt").value=localStorage.sotdH;if(localStorage.sotdL){LENS=+localStorage.sotdL;$("lens").value=LENS}if(localStorage.sotdLag2){LAG=+localStorage.sotdLag2;$("lag").value=LAG}}catch(e){}
 function placeBreach(b){b.pos.set(b.dir.x*BREACH_DIST,FLOOR+1.0,b.dir.z*BREACH_DIST);b.mesh.position.copy(b.pos);b.mesh.lookAt(0,b.pos.y,0);if(b.crack){b.crack.position.copy(b.pos);b.crack.quaternion.copy(b.mesh.quaternion)}}
@@ -271,12 +283,12 @@ $("mark").onclick=e=>{e.stopPropagation();if(S.breaches.length>=4)return flashMs
   const m=new THREE.Mesh(breachGeo,new THREE.MeshBasicMaterial({color:0xff6600,transparent:true,opacity:.25,side:2,depthWrite:false}));
   scene.add(m);const b={dir,pos:new THREE.Vector3(),mesh:m,hp:0};placeBreach(b);S.breaches.push(b);snd(600,.1,"triangle");vib(15);
   flashMsg("BREACH "+S.breaches.length+" MARKED")};
-function beginPlay(){["mark","begin","floorBtn"].forEach(i=>$(i).style.display="none");$("setupBox").style.display="none";$("reload").style.display="flex";ring.visible=false;ghost.visible=false;
+function beginPlay(){["mark","begin","floorBtn"].forEach(i=>$(i).style.display="none");$("setupBox").style.display="none";const camW=CFG.weapon==="camera";$("reload").style.display=camW?"none":"flex";$("shutter").style.display=camW?"flex":"none";snapCd=0;updWeapon();ring.visible=false;ghost.visible=false;
   for(const b of S.breaches)b.mesh.material.opacity=.08;S.mode="play";nextWave()}
 $("begin").onclick=e=>{e.stopPropagation();beginPlay()};
 $("recal").onclick=e=>{e.stopPropagation();recenter();vib(10)};
 $("reload").onclick=e=>{e.stopPropagation();reload()};
-["mark","begin","recal","reload","floorBtn","setupBox"].forEach(id=>$(id).addEventListener("pointerdown",e=>e.stopPropagation()));
+["mark","begin","recal","reload","floorBtn","setupBox","shutter"].forEach(id=>$(id).addEventListener("pointerdown",e=>e.stopPropagation()));
 
 // ---------- input ----------
 const pointers=new Set();let drag=null;
@@ -451,7 +463,7 @@ function killZ(z,silent){scene.remove(z.mesh);if(z.decal){z.decal.userData.fade=
 const ray=new THREE.Raycaster();let lastShot=0,freezeT=0;
 function hitStop(s){freezeT=Math.max(freezeT,s)}
 function muzzle(){const m=$("muzzle");m.style.display="block";m.style.transform=`translate(-50%,-50%) rotate(${Math.random()<.5?0:45}deg)`;CU.flash.value=.12;clearTimeout(m._t);m._t=setTimeout(()=>m.style.display="none",55)}
-function fire(){shoot()}
+function fire(){if(CFG.weapon==="camera")snap();else shoot()}
 function shoot(){const now=performance.now();if(S.reloading||now-lastShot<150)return;if(S.ammo<=0){snd(200,.05,"square",.1);flashMsg("RELOAD!",800);return}
   lastShot=now;S.ammo--;noise(.12,.4);snd(140,.1,"square",.15,60);muzzle();vib(8);shake=Math.max(shake,.12);
   ray.setFromCamera({x:0,y:0},camera);const hits=ray.intersectObjects(zombies.flatMap(z=>z.mesh.userData.hits),false).filter(h=>h.point.y>=FLOOR+.03);
@@ -465,6 +477,52 @@ function shoot(){const now=performance.now();if(S.reloading||now-lastShot<150)re
   if(S.ammo===0)setTimeout(reload,300);hud()}
 function reload(){if(S.reloading||S.ammo===MAG||S.mode!=="play")return;S.reloading=true;snd(400,.08,"square",.1);vib(10);hud();setTimeout(()=>{S.ammo=MAG;S.reloading=false;snd(700,.08,"square",.1);hud()},1100)}
 
+
+// ============ camera-as-weapon: snap a photo, zombies inside the frame die ============
+const SNAP_CD=1.4,FRAME={x:.56,y:.40};let snapCd=0,overPhoto=null,overFile=null;
+function updWeapon(){const cam=CFG.weapon==="camera",inGame=S.mode==="setup"||S.mode==="play";pxSet($("modeTog"),"WEAPON: "+(cam?"CAMERA":"GUN"),{s:2});
+  $("cross").style.visibility=cam?"hidden":"visible";$("frame").style.display=cam&&inGame?"block":"none";if(cam)drawFrame()}
+function drawFrame(){const f=$("frame"),w=Math.round(innerWidth*FRAME.x/U),h=Math.round(innerHeight*FRAME.y/U);if(f.width===w&&f.height===h)return;f.width=w;f.height=h;f.className="pxi";const g=f.getContext("2d");
+  const L=Math.min(14,w/4|0),corners=[[0,0,1,1],[w-1,0,-1,1],[0,h-1,1,-1],[w-1,h-1,-1,-1]];
+  g.fillStyle="#000";for(const [x,y,sx,sy] of corners)for(let i=-1;i<=L;i++)for(const o of [-1,0,1]){g.fillRect(x+sx*(i+1),y+sy*(1+o),1,1);g.fillRect(x+sx*(1+o),y+sy*(i+1),1,1)}
+  g.fillStyle="#eee";for(const [x,y,sx,sy] of corners)for(let i=0;i<L;i++){g.fillRect(x+sx*(i+1),y+sy,1,1);g.fillRect(x+sx,y+sy*(i+1),1,1)}
+  g.fillStyle="#e22";g.fillRect((w>>1)-1,h>>1,3,1);g.fillRect(w>>1,(h>>1)-1,1,3)}
+addEventListener("resize",()=>{$("frame").width=0;if(CFG.weapon==="camera")drawFrame()});
+function camHud(){const k=snapCd>0?Math.round((1-snapCd/SNAP_CD)*6):6;pxSet($("ammo"),k>=6?"FILM READY":"FILM "+"▮".repeat(k)+"▯".repeat(6-k),{s:U,c:k>=6?"#9f6":"#fc6",a:"l"});$("shutter").classList.toggle("cd",snapCd>0)}
+// camera frame under the game canvas, for photos (the canvas already has it when Pixel Cam is on)
+function frameCanvas(c){const out=document.createElement("canvas");out.width=c.width;out.height=c.height;const g=out.getContext("2d");
+  const v=$("cam");if(camOn&&!(vidTex&&CFG.pixelCam)&&v.videoWidth){const sc=Math.max(out.width/v.videoWidth,out.height/v.videoHeight),w=v.videoWidth*sc,h=v.videoHeight*sc;g.drawImage(v,(out.width-w)/2,(out.height-h)/2,w,h)}
+  else if(!camOn){g.fillStyle="#0b0b0e";g.fillRect(0,0,out.width,out.height)}
+  g.imageSmoothingEnabled=false;g.drawImage(c,0,0);return out}
+function showPolaroid(fc,n,boss){const W=fc.width,H=fc.height,x0=Math.round(W*(1-FRAME.x)/2),y0=Math.round(H*(1-FRAME.y)/2),w=Math.round(W*FRAME.x),h=Math.round(H*FRAME.y);
+  const pc=document.createElement("canvas");pc.className="pxi";pc.width=w;pc.height=h;const g=pc.getContext("2d");g.drawImage(fc,x0,y0,w,h,0,0,w,h);
+  const sc=Math.max(1,Math.min(U,Math.floor(innerWidth*.5/w)));pc.style.width=w*sc+"px";pc.style.height=h*sc+"px";$("polImg").replaceChildren(pc);
+  pxSet($("polCap"),n>1?"X"+n+" IN ONE SHOT!":boss?"BOSS HIT!":n?"GOT ONE!":"MISSED",{s:2,c:"#222",sh:""});
+  const el=$("polaroid");el.style.display="flex";const r=(Math.random()-.5)*10;el.getAnimations().forEach(a=>a.cancel());
+  const an=el.animate([{transform:`translate(-50%,-50%) scale(1.25) rotate(0deg)`,opacity:1},{transform:`translate(-50%,-50%) scale(1) rotate(${r}deg)`,opacity:1,offset:.12},
+    {transform:`translate(-50%,-50%) scale(1) rotate(${r}deg)`,opacity:1,offset:.7},{transform:`translate(${innerWidth*.25}px,${innerHeight*.3}px) scale(.35) rotate(${r*3}deg)`,opacity:0}],{duration:1900,easing:"ease-in-out"});
+  an.onfinish=()=>{el.style.display="none"}}
+function whiteFlash(){const f=$("flash");f.style.transition="none";f.style.opacity=1;void f.offsetWidth;f.style.transition="opacity .35s ease-out";f.style.opacity=0}
+function snap(){if(S.mode!=="play")return;if(snapCd>0||captureCb){snd(240,.04,"square",.08);return}
+  snapCd=SNAP_CD;camHud();noise(.07,.55);snd(2400,.03,"square",.12);setTimeout(()=>snd(1300,.05,"square",.1),45);vib([12,30,30]);
+  const v=new THREE.Vector3(),tg=[];for(const z of zombies){const m=z.mesh;if(z.state==="bang"||!m.visible)continue;if(z.state==="dig"&&m.position.y<FLOOR-1.1*m.scale.y)continue;
+    for(const hy of [.9,1.6]){v.copy(m.position).setY(m.position.y+hy*m.scale.y).project(camera);if(v.z<1&&Math.abs(v.x)<FRAME.x&&Math.abs(v.y)<FRAME.y){tg.push(z);break}}}
+  captureCb=c=>{let fc=null;try{fc=frameCanvas(c)}catch(e){console.warn("snap",e)}
+    whiteFlash();hitStop(.22);let n=0,boss=false;
+    for(const z of tg){if(!zombies.includes(z))continue;if(z.boss){boss=true;z.hp-=5;z.hitT=.1;z.stagger=.6;bossBar();if(z.hp<=0){killZ(z);n++}}else{killZ(z);n++}}
+    if(!tg.length)S.combo=0;else if(n>1)S.score+=150*(n-1);if(fc)showPolaroid(fc,n,boss);hud()}}
+// game-over photo: final frame + "my room got overrun" + Zed Head Games wordmark (art/logo.png if set)
+function makeOverrun(fc){const k=3,W=fc.width*k,H=fc.height*k,out=document.createElement("canvas");out.width=W;out.height=H;const g=out.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(fc,0,0,W,H);
+  const gr=g.createRadialGradient(W/2,H/2,W*.2,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(90,0,0,.75)");g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle="rgba(0,0,0,.72)";g.fillRect(0,0,W,H*.15);g.fillRect(0,H*.8,W,H*.2);
+  const txt=(t,s,c,y)=>{const tc=pxDraw(document.createElement("canvas"),t,{s:1,c,sh:"#000"});const sc=Math.max(1,Math.min(s,Math.floor(W*.92/tc.width)));g.drawImage(tc,(W-tc.width*sc)/2|0,y|0,tc.width*sc,tc.height*sc)};
+  txt("MY ROOM GOT\nOVERRUN",k*3,"#e22",H*.025);txt(`WAVE ${S.wave}   SCORE ${S.score}`,k*2,"#eee",H*.82);
+  if(ART.logo){const L=ART.logo,sc=Math.max(1,Math.floor(Math.min(W*.5/L.width,H*.07/L.height)));g.drawImage(L,(W-L.width*sc)/2|0,H*.875|0,L.width*sc,L.height*sc)}else txt("ZED HEAD GAMES",k*2,"#9c3",H*.88);
+  txt("SHUTTER OF THE DEAD",k,"#999",H*.95);return out}
+async function sharePhoto(){const url=location.href.split(/[?#]/)[0];if(!overFile)return shareRun();
+  try{if(navigator.canShare&&navigator.share&&navigator.canShare({files:[overFile]})){await navigator.share({files:[overFile],title:"Shutter of the Dead",text:shareText()+" "+url});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(overFile);a.download=overFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);pxSet($("goNote"),"PHOTO SAVED",{s:2,c:"#8f8"})}
+
 // ---------- waves ----------
 function nextWave(){S.wave++;S.toSpawn=3+S.wave*2;S.spawnT=1.5;flashMsg("WAVE "+S.wave,2000);if(S.wave%3===0)setTimeout(()=>S.mode==="play"&&spawn(true),2500);hud()}
 function hurt(){S.hp--;noise(.3,.6);snd(55,.5,"sawtooth",.35,30);S.combo=0;$("dmg").style.opacity=1;setTimeout(()=>$("dmg").style.opacity=0,250);snd(90,.3,"sawtooth",.3);vib(150);shake=Math.max(shake,.45);hud();
@@ -473,6 +531,7 @@ function hurt(){S.hp--;noise(.3,.6);snd(55,.5,"sawtooth",.35,30);S.combo=0;$("dm
 function gameOver(){S.mode="dead";bossBar();$("edge").style.opacity=0;S.reloading=false;hud();
   let best=0;try{best=+(localStorage.sotdBest||0);if(S.score>best){localStorage.sotdBest=S.score;best=S.score}}catch(e){}
   pxSet($("goStats"),"SCORE "+S.score+"\nWAVE  "+S.wave+"\nBEST  "+best,{s:U+2,c:"#eee",a:"l"});pxSet($("goNote"),"",{s:2});
+  overFile=null;$("goPhoto").style.display="none";captureCb=c=>{try{overPhoto=makeOverrun(frameCanvas(c));$("goPhoto").src=overPhoto.toDataURL("image/png");$("goPhoto").style.display="block";overPhoto.toBlob(b=>{if(b)overFile=new File([b],"shutter-of-the-dead-overrun.png",{type:"image/png"})},"image/png")}catch(e){console.warn("photo",e)}};
   showPanel("go");$("again").disabled=$("resetup").disabled=$("share").disabled=true;setTimeout(()=>{$("again").disabled=$("resetup").disabled=$("share").disabled=false},1500);snd(60,1.2,"sawtooth",.3,30);vib([100,60,200])}
 function closeGo(){$("overlay").style.display="none";$("go").style.display="none";$("hud").style.display="block"}
 $("again").onclick=e=>{e.stopPropagation();if(e.currentTarget.disabled)return;closeGo();resetRun();hud();beginPlay()};
@@ -481,10 +540,10 @@ const shareText=()=>`My room got overrun on wave ${S.wave} with ${S.score} point
 async function shareRun(){const url=location.href.split(/[?#]/)[0],text=shareText();
   try{if(navigator.share){await navigator.share({title:"Shutter of the Dead",text,url});return}}catch(e){if(e&&e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text+" "+url);pxSet($("goNote"),"COPIED TO CLIPBOARD",{s:2,c:"#8f8"})}catch(e){pxSet($("goNote"),"SHARING NOT SUPPORTED HERE",{s:2,c:"#f88"})}}
-$("share").onclick=e=>{e.stopPropagation();if(e.currentTarget.disabled)return;shareRun()};
+$("share").onclick=e=>{e.stopPropagation();if(e.currentTarget.disabled)return;sharePhoto()};
 function hud(){const hp=Math.max(0,S.hp);
   if(ART.heart)iconRow($("hearts"),ART.heart,hp,MAX_HP);else pxSet($("hearts"),"♥".repeat(hp)+"♡".repeat(MAX_HP-hp),{s:U+1,c:"#e22",a:"l"});
-  if(S.reloading)pxSet($("ammo"),"RELOADING...",{s:U+1,c:"#fc6",a:"l"});else if(ART.shell)iconRow($("ammo"),ART.shell,S.ammo,MAG);else pxSet($("ammo"),"▮".repeat(S.ammo)+"▯".repeat(MAG-S.ammo),{s:U+1,c:"#fc6",a:"l"});
+  if(S.mode==="setup")pxSet($("ammo"),"",{s:U});else if(CFG.weapon==="camera")camHud();else if(S.reloading)pxSet($("ammo"),"RELOADING...",{s:U+1,c:"#fc6",a:"l"});else if(ART.shell)iconRow($("ammo"),ART.shell,S.ammo,MAG);else pxSet($("ammo"),"▮".repeat(S.ammo)+"▯".repeat(MAG-S.ammo),{s:U+1,c:"#fc6",a:"l"});
   pxSet($("score"),String(S.score),{s:U+1,a:"r"});pxSet($("combo"),S.combo>1?"X"+Math.min(S.combo,10)+" COMBO":"",{s:U,c:"#fc3",a:"r"});pxSet($("wave"),S.wave?"WAVE "+S.wave:"SETUP",{s:U,c:"#aaa",a:"r"})}
 function iconRow(el,img,n,tot){const key="i"+n+"/"+tot+U;if(el._pk===key)return;el._pk=key;el.textContent="";const c=document.createElement("canvas");c.className="pt";const w=img.width,h=img.height;c.width=(w+1)*tot;c.height=h;
   const g=c.getContext("2d");for(let i=0;i<tot;i++){g.globalAlpha=i<n?1:.25;g.drawImage(img,i*(w+1),0)}c.style.width=c.width*(U+1)+"px";c.style.height=h*(U+1)+"px";el.appendChild(c)}
@@ -560,6 +619,7 @@ function updateIntro(dt){const z=IZ,m=z.mesh,u=m.userData;const f=introScene.use
 let last=performance.now();let paused=false;document.addEventListener("visibilitychange",()=>{paused=document.hidden;last=performance.now()});
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;CU.time.value=now/1000;try{step(now,dt)}catch(err){console.error(err)}}
 function step(now,rdt){if(CU.flash.value>0)CU.flash.value=Math.max(0,CU.flash.value-rdt*2);
+  if(snapCd>0&&freezeT<=0){snapCd=Math.max(0,snapCd-rdt);if(CFG.weapon==="camera"&&S.mode==="play")camHud()}
   if(S.mode==="title"){updateIntro(rdt);present(introScene,introCam);return}
   updateCam(rdt);applyShake(rdt);
   if(paused){present(scene,camera);return}
@@ -582,10 +642,10 @@ function step(now,rdt){if(CU.flash.value>0)CU.flash.value=Math.max(0,CU.flash.va
   for(let i=scene.children.length-1;i>=0;i--){const c=scene.children[i];if(c.userData.fade){c.material.opacity-=dt*.2;if(c.material.opacity<=0){scene.remove(c);c.material.dispose()}}}
   if(S.mode==="play"||S.mode==="setup")updArrows();
   present(scene,camera)}
-updFov();pxStatic();hud();drawCross();updPixCam();lensLbl();lagLbl();
+updFov();pxStatic();hud();drawCross();updPixCam();updWeapon();lensLbl();lagLbl();
 {const tw=Math.max(2,Math.min(8,Math.floor(innerWidth*.9/66)));pxSet($("title"),"SHUTTER\nOF THE DEAD",{s:tw,c:"#d21",sh:"#300"})}
 $("loader").style.display="none";introStart=performance.now();
 requestAnimationFrame(loop);
-window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__CFG=CFG;window.__updPixCam=updPixCam;
+window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__snap=()=>snap();window.__CFG=CFG;window.__updPixCam=updPixCam;
 </script>
 </body></html>
