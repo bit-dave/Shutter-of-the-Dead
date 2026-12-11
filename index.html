@@ -68,6 +68,9 @@ body:has(#overlay.intro) #cross{display:none}
 #polaroid{position:fixed;z-index:7;pointer-events:none;left:50%;top:42%;background:#e9e4d6;padding:6px 6px 4px;box-shadow:0 0 0 2px #000,6px 6px 0 #0009;display:none;flex-direction:column;align-items:center;gap:4px}
 #polaroid canvas{display:block}
 #goPhoto{max-width:150px;max-height:190px;image-rendering:pixelated;box-shadow:0 0 0 2px #000,0 0 0 5px #e9e4d6;display:none}
+#mute{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:11;min-width:48px;min-height:48px;padding:6px 10px}
+#mute:active{transform:translateX(-50%) translateY(2px)}
+body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));transform:none}body:has(#overlay.intro) #mute:active{transform:translateY(2px)}
 #loader{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#c22;font-size:18px;letter-spacing:3px}
 #loader .bar{width:160px;height:10px;box-shadow:0 0 0 2px #000,0 0 0 4px #c22;overflow:hidden}
 #loader .bar i{display:block;height:100%;width:40%;background:#c22;animation:ld 1s steps(8) infinite}@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
@@ -78,6 +81,7 @@ body:has(#overlay.intro) #cross{display:none}
 </head><body>
 <div id="loader"><div>LOADING</div><div class="bar"><i></i></div><div class="err"></div></div>
 <video id="cam" playsinline muted autoplay></video>
+<button class="btn" id="mute" aria-label="Sound on/off"></button>
 <div id="cross"></div><div id="muzzle"></div><canvas id="frame"></canvas>
 <div id="polaroid"><div id="polImg"></div><div id="polCap"></div></div>
 <div id="dmg"></div><div id="edge"></div><div id="flash"></div><div id="bossbar"><div id="bossfill"></div></div>
@@ -165,16 +169,16 @@ function pxStatic(){document.querySelectorAll("[data-px]").forEach(el=>pxSet(el,
 // ============ renderer: low-res target -> palette/dither pass -> nearest upscale ============
 const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"high-performance"});
 renderer.setPixelRatio(1);renderer.setClearColor(0,0);renderer.domElement.id="gl";document.body.appendChild(renderer.domElement);
-let PIX=2,GW=2,GH=2;
+let PIX=2,GW=2,GH=2,RQ=0;
 const rt=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});
-const CU={tS:{value:rt.texture},tV:{value:null},useV:{value:0},vUV:{value:new THREE.Vector4(1,1,0,0)},flash:{value:0},time:{value:0},lv:{value:6}};
+const CU={tS:{value:rt.texture},tV:{value:null},useV:{value:0},vUV:{value:new THREE.Vector4(1,1,0,0)},vTap:{value:new THREE.Vector2(0,0)},flash:{value:0},time:{value:0},lv:{value:6}};
 const comp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:CU,depthTest:false,depthWrite:false,
   vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
-  fragmentShader:`uniform sampler2D tS,tV;uniform float useV,flash,time,lv;uniform vec4 vUV;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tS,tV;uniform float useV,flash,time,lv;uniform vec4 vUV;uniform vec2 vTap;varying vec2 vUv;
   float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
-  vec3 toS(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+  vec3 toS(vec3 c){return pow(max(c,0.),vec3(.4545));}
   void main(){vec4 s=texture2D(tS,vUv);vec3 sc=s.a>.002?toS(s.rgb/s.a):vec3(0.);float a=s.a;vec3 c=sc;
-    if(useV>.5){vec3 v=texture2D(tV,vUv*vUV.xy+vUV.zw).rgb;float l=dot(v,vec3(.299,.587,.114));v=mix(vec3(l),v,.5);v=(v-.5)*1.2+.44;v*=vec3(.9,1.,.88);
+    if(useV>.5){vec2 uv=vUv*vUV.xy+vUV.zw;vec3 v=(texture2D(tV,uv+vTap).rgb+texture2D(tV,uv-vTap).rgb+texture2D(tV,uv+vec2(vTap.x,-vTap.y)).rgb+texture2D(tV,uv+vec2(-vTap.x,vTap.y)).rgb)*.25;float l=dot(v,vec3(.299,.587,.114));v=mix(vec3(l),v,.5);v=(v-.5)*1.2+.44;v*=vec3(.9,1.,.88);
       v*=1.-.55*dot(vUv-.5,vUv-.5);c=mix(v,sc,a);a=1.;}
     c+=flash;float d=b4(gl_FragCoord.xy);c=floor(clamp(c,0.,1.)*(lv-1.)+d)/(lv-1.);gl_FragColor=vec4(c*a,a);}`}));
 comp.frustumCulled=false;const compScene=new THREE.Scene();compScene.add(comp);const compCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -183,7 +187,7 @@ function present(scn,cam){renderer.setRenderTarget(rt);renderer.clear();renderer
   CU.useV.value=vidTex&&camOn&&CFG.pixelCam&&S.mode!=="title"?1:0;renderer.render(compScene,compCam);
   if(captureCb){const cb=captureCb;captureCb=null;cb(renderer.domElement)}}
 function updVidUV(){const v=$("cam");if(!v.videoWidth)return;const va=v.videoWidth/v.videoHeight,sa=GW/GH;
-  if(va>sa){const k=sa/va;CU.vUV.value.set(k,1,(1-k)/2,0)}else{const k=va/sa;CU.vUV.value.set(1,k,0,(1-k)/2)}}
+  if(va>sa){const k=sa/va;CU.vUV.value.set(k,1,(1-k)/2,0)}else{const k=va/sa;CU.vUV.value.set(1,k,0,(1-k)/2)}CU.vTap.value.set(CU.vUV.value.x/GW*.3,CU.vUV.value.y/GH*.3)}
 function updPixCam(){$("cam").classList.toggle("hide",!!(vidTex&&camOn&&CFG.pixelCam));pxSet($("pixTog"),"PIXEL CAM: "+(CFG.pixelCam?"ON":"OFF"),{s:2})}
 
 const scene=new THREE.Scene();
@@ -213,27 +217,52 @@ function updateCam(dt){if(ori.ok){poseAt(performance.now()-LAG,tmpQ);qOff.setFro
 let LENS=67;function updFov(){const v=$("cam"),W=innerWidth,H=innerHeight;let fov=60;
   if(v.videoWidth&&v.videoHeight){const sc=Math.max(W/v.videoWidth,H/v.videoHeight),longPx=Math.max(v.videoWidth,v.videoHeight)*sc;
     const f=(longPx/2)/Math.tan(LENS*Math.PI/360);fov=2*Math.atan((H/2)/f)*180/Math.PI}
-  PIX=+QS.get("pix")||Math.max(2,Math.round(Math.min(W,H)/200));GW=Math.ceil(W/PIX);GH=Math.ceil(H/PIX);
+  PIX=+QS.get("pix")||Math.max(2,Math.round(Math.min(W,H)/200));GW=Math.ceil(W/(PIX+RQ));GH=Math.ceil(H/(PIX+RQ));
   renderer.setSize(GW,GH,false);rt.setSize(GW,GH);updVidUV();
   const nu=Math.max(2,PIX);if(nu!==U){U=nu;pxStatic();hud();drawCross()}
   introCam.aspect=W/H;introCam.updateProjectionMatrix();camera.fov=fov;camera.aspect=W/H;camera.updateProjectionMatrix()}
 $("cam").addEventListener("loadedmetadata",updFov);$("cam").addEventListener("resize",updFov);
 
 // ---------- audio ----------
-let AC;function snd(f,d,type="square",v=.2,slide=0){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
-function noise(d,v=.3){if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=v;s.buffer=b;s.connect(g).connect(AC.destination);s.start()}
+let AC,MG,NBUF,muted=false,voices=0,unlocked=false;try{muted=localStorage.sotdMute==="1"}catch(e){}
+// All sound is synthesized here with Web Audio (oscillators + filtered noise). No sample files.
+function ensureAC(){if(AC)return AC;try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"})}catch(e){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e2){AC=null;return null}}
+  MG=AC.createGain();MG.gain.value=muted?0:1;const lim=AC.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=8;lim.attack.value=.002;lim.release.value=.12;MG.connect(lim);lim.connect(AC.destination);
+  NBUF=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const c=NBUF.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;return AC}
+// tone: f Hz, d seconds, optional exponential slide to `slide`, optional start delay
+function snd(f,d,type="square",v=.2,slide=0,delay=0){if(!AC||voices>28)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MG);voices++;o.onended=()=>voices--;o.start(t);o.stop(t+d+.02)}
+// filtered noise burst (shared 1 s noise buffer, no per-call allocation)
+function nz(d,v,ft,f1,f2,q=1,delay=0){if(!AC||voices>28)return;d=Math.min(d,.9);const t=AC.currentTime+delay,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NBUF;f.type=ft;f.Q.value=q;f.frequency.setValueAtTime(f1,t);if(f2!==f1)f.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(MG);voices++;s.onended=()=>voices--;s.start(t,Math.random()*(1-d),d)}
+function noise(d,v=.3){nz(d,v,"lowpass",9000,1500)}
+const SFX={
+  // shutter: front-curtain click + thunk, then a softer rear-curtain clack ~55 ms later
+  shutter(){nz(.02,.5,"highpass",3500,3500,.7);snd(1900,.02,"square",.07,900);snd(210,.05,"triangle",.3,90);
+    nz(.024,.4,"bandpass",2600,1800,2,.055);snd(1250,.03,"square",.06,600,.055);snd(130,.07,"triangle",.24,60,.055)},
+  // photo impact: bright zap + noise crack + low thump (a "flash pop"); more chirp for multi-kills, growl for boss
+  snapHit(n,boss){snd(1500,.1,"sine",.2,180);nz(.11,.55,"lowpass",5200,300);snd(95,.17,"sine",.5,36);if(n>1)snd(900,.12,"triangle",.12,1900,.05);if(boss)snd(70,.3,"sawtooth",.2,38)},
+  snapMiss(){snd(320,.08,"triangle",.1,120)},
+  gun(){nz(.11,.7,"lowpass",6500,500);snd(170,.11,"sine",.5,45);snd(2200,.012,"square",.06,1400)},
+  dry(){snd(1200,.012,"square",.08);nz(.014,.15,"highpass",4000,4000)},
+  hit(head,boss){nz(.07,.5,"bandpass",head?1500:700,300,1.2);snd(head?330:150,.09,"triangle",.3,70);if(head)snd(1900,.07,"sine",.1,1200);if(boss)snd(60,.12,"sine",.3,40)},
+  kill(boss){nz(.18,.55,"lowpass",2400,160);snd(120,.2,"sawtooth",.16,38);snd(boss?55:78,boss?.5:.22,"sine",.42,boss?28:34)}
+};
+function updMute(){const b=$("mute");if(b)pxSet(b,muted?"SND OFF":"SND ON",{s:2,c:muted?"#f88":"#eee"})}
+function setMute(m){muted=m;try{localStorage.sotdMute=m?"1":"0"}catch(e){}if(MG)MG.gain.setTargetAtTime(m?0:1,AC.currentTime,.01);updMute()}
 
 // ---------- start / permissions ----------
+// iOS only starts audio inside a user gesture: create + resume on the first touch/click/key, and again if it gets interrupted
 function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
-  if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();
-  const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}
+  if(!ensureAC())return;if(AC.state!=="running"){const p=AC.resume&&AC.resume();if(p&&p.catch)p.catch(()=>{})}
+  if(!unlocked){unlocked=true;const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&AC)AC.resume()});
-addEventListener("pointerdown",()=>{if(AC&&AC.state!=="running")AC.resume()},true);
+["pointerdown","pointerup","touchend","click","keydown"].forEach(ev=>addEventListener(ev,()=>{if(!AC||AC.state!=="running")unlockAudio()},true));
 async function startCamera(){
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error("insecure"),{name:"Insecure"});
   const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
   const v=$("cam");v.srcObject=s;await v.play();camOn=true;
-  if(!vidTex){vidTex=new THREE.VideoTexture(v);vidTex.generateMipmaps=true;vidTex.minFilter=THREE.LinearMipmapLinearFilter;vidTex.magFilter=THREE.LinearFilter;CU.tV.value=vidTex}
+  if(!vidTex){vidTex=new THREE.VideoTexture(v);vidTex.generateMipmaps=false;vidTex.minFilter=THREE.LinearFilter;vidTex.magFilter=THREE.LinearFilter;CU.tV.value=vidTex}
   updFov();setTimeout(updFov,500);updPixCam()}
 function camErrText(e){const n=e&&e.name;const ios=/iP(hone|ad|od)/.test(navigator.userAgent);
   if(n==="NotAllowedError"||n==="SecurityError")return ios?"CAMERA WAS BLOCKED.\nTAP THE AA BUTTON IN THE\nADDRESS BAR, THEN\nWEBSITE SETTINGS > CAMERA\n> ALLOW. THEN TRY AGAIN.":"CAMERA WAS BLOCKED.\nALLOW IT IN THE BROWSER'S\nSITE SETTINGS, THEN TRY AGAIN.";
@@ -288,7 +317,8 @@ function beginPlay(){["mark","begin","floorBtn"].forEach(i=>$(i).style.display="
 $("begin").onclick=e=>{e.stopPropagation();beginPlay()};
 $("recal").onclick=e=>{e.stopPropagation();recenter();vib(10)};
 $("reload").onclick=e=>{e.stopPropagation();reload()};
-["mark","begin","recal","reload","floorBtn","setupBox","shutter"].forEach(id=>$(id).addEventListener("pointerdown",e=>e.stopPropagation()));
+$("mute").onclick=e=>{e.stopPropagation();unlockAudio();setMute(!muted);vib(8);if(!muted)snd(660,.06,"triangle",.15,990)};
+["mark","begin","recal","reload","floorBtn","setupBox","shutter","mute"].forEach(id=>$(id).addEventListener("pointerdown",e=>e.stopPropagation()));
 
 // ---------- input ----------
 const pointers=new Set();let drag=null;
@@ -347,7 +377,7 @@ function zedRig(boss,collect){const G=zedGeo(),K=boss?ZC.b:ZC.n,col=n=>K[n]??ZC[
   const arms=[];for(const s of[-1,1]){const a=bone(.22*s,1.4,0,rootB,s<0?"armR":"armL");P(G.sph,"bone",0,0,0,.05,.05,.05,a);
     P(G.cap,"bone",0,-.17,0,.032,.13,.032,a);const f=bone(0,-.34,0,a,"fore");P(G.sph,"bone",0,0,0,.04,.04,.04,f);
     P(G.cap,"bone",0,-.15,0,.028,.12,.028,f);const hd=bone(0,-.32,0,f,"hand");P(G.sph,"skin",0,0,0,.06,.05,.035,hd);
-    for(let k=0;k<3;k++)P(G.cap,"skin",(k-1)*.035,-.07,.01,.018,.035,.018,hd,.2);P(G.cap,"skin",.06*s*-1,-.02,.03,.017,.03,.017,hd,0,0,.8*s);arms.push({a,f,s})}
+    for(let k=0;k<3;k++)P(G.cap,"skin",(k-1)*.035,-.07,.01,.018,.035,.018,hd,.2);P(G.cap,"skin",.06*s*-1,-.02,.03,.017,.03,.017,hd,0,0,.8*s);arms.push({a,f,s,hd})}
   P(G.cyl,"bone",0,1.5,-.02,.035,.12,.035);const head=bone(0,1.62,0,rootB,"head");
   P(G.skull,"skin",0,0,0,1,1,.95,head);
   P(G.sph,"white",.055,.07,.11,.06,.06,.05,head);P(G.sph,"dark",.06,.07,.158,.022,.022,.012,head);
@@ -358,19 +388,20 @@ function zedRig(boss,collect){const G=zedGeo(),K=boss?ZC.b:ZC.n,col=n=>K[n]??ZC[
   const eye=bone(-.06,.07,.13,head,"danglyEye");P(G.cord,"cord",0,0,0,1,1,1,eye);P(G.sph,"eye",0,-.22,.04,.042,.042,.042,eye);
   P(G.sph,"cord",0,-.22,.077,.022,.022,.008,eye);P(G.sph,"dark",0,-.22,.083,.012,.012,.006,eye);
   return {bones,rootB,parts,arms,legs,head,eye}}
-function mergeZed(R){R.rootB.updateMatrixWorld(true);const pos=[],nor=[],colA=[],si=[],sw=[];const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color(),nm=new THREE.Matrix3();
-  for(const p of R.parts){const g=p.geo.index?p.geo.toNonIndexed():p.geo;q.setFromEuler(e.set(p.rx,p.ry,p.rz));m.compose(new THREE.Vector3(p.x,p.y,p.z),q,new THREE.Vector3(p.sx,p.sy,p.sz)).premultiply(p.par.matrixWorld);nm.getNormalMatrix(m);
-    const gp=g.attributes.position,gn=g.attributes.normal,bi=R.bones.indexOf(p.par);c.setHex(p.c).convertSRGBToLinear();const v=new THREE.Vector3();
-    for(let i=0;i<gp.count;i++){v.fromBufferAttribute(gp,i).applyMatrix4(m);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(gn,i).applyMatrix3(nm).normalize();nor.push(v.x,v.y,v.z);colA.push(c.r,c.g,c.b);si.push(bi,0,0,0);sw.push(1,0,0,0)}}
+function mergeZed(R){R.rootB.updateMatrixWorld(true);const pos=[],nor=[],colA=[],si=[],sw=[],idx=[];const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color(),nm=new THREE.Matrix3(),v=new THREE.Vector3(),sc=new THREE.Vector3(),ps=new THREE.Vector3();
+  for(const p of R.parts){const g=p.geo;q.setFromEuler(e.set(p.rx,p.ry,p.rz));m.compose(ps.set(p.x,p.y,p.z),q,sc.set(p.sx,p.sy,p.sz)).premultiply(p.par.matrixWorld);nm.getNormalMatrix(m);
+    const gp=g.attributes.position,gn=g.attributes.normal,bi=R.bones.indexOf(p.par),base=pos.length/3;c.setHex(p.c).convertSRGBToLinear();
+    for(let i=0;i<gp.count;i++){v.fromBufferAttribute(gp,i).applyMatrix4(m);pos.push(v.x,v.y,v.z);v.fromBufferAttribute(gn,i).applyMatrix3(nm).normalize();nor.push(v.x,v.y,v.z);colA.push(c.r,c.g,c.b);si.push(bi,0,0,0);sw.push(1,0,0,0)}
+    if(g.index){for(let i=0;i<g.index.count;i++)idx.push(base+g.index.getX(i))}else{for(let i=0;i<gp.count;i++)idx.push(base+i)}}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
-  g.setAttribute("color",new THREE.Float32BufferAttribute(colA,3));g.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(si,4));g.setAttribute("skinWeight",new THREE.Float32BufferAttribute(sw,4));return g}
+  g.setAttribute("color",new THREE.Float32BufferAttribute(colA,3));g.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(si,4));g.setAttribute("skinWeight",new THREE.Float32BufferAttribute(sw,4));g.setIndex(idx);return g}
 function buildZed(boss=false){const key=boss?"b":"n";const R=zedRig(boss,!ZEDGEO[key]);if(!ZEDGEO[key])ZEDGEO[key]=mergeZed(R);
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:boss?0x1f6a10:0x000000,emissiveIntensity:boss?.55:1});
   const mesh=new THREE.SkinnedMesh(ZEDGEO[key],mat);mesh.frustumCulled=false;mesh.add(R.rootB);mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(R.bones));
   const root=new THREE.Group();root.name="ZedZombie";root.add(mesh);
   for(const {a,f,s} of R.arms){f.rotation.x=-.25;a.rotation.x=-1.35;a.rotation.z=.08*s}R.head.rotation.z=.12;
   const hb=new THREE.Mesh(zedGeo().hitBody,hitMat);hb.position.y=.9;hb.name="hitBody";const hh=new THREE.Mesh(zedGeo().hitHead,hitMat);hh.position.set(0,1.66,.02);hh.name="head";root.add(hb,hh);
-  if(boss)hh.scale.setScalar(1.3);root.userData={arms:R.arms.map(o=>o.a),legs:R.legs,head:R.head,eye:R.eye,boss,hits:[hb,hh],mat,baseEm:boss?.55:0,baseEmC:boss?0x1f6a10:0};if(boss)root.scale.setScalar(1.6);return root}
+  if(boss)hh.scale.setScalar(1.3);root.userData={arms:R.arms.map(o=>o.a),fores:R.arms.map(o=>o.f),hands:R.arms.map(o=>o.hd),legs:R.legs,head:R.head,eye:R.eye,boss,hits:[hb,hh],mat,baseEm:boss?.55:0,baseEmC:boss?0x1f6a10:0};if(boss)root.scale.setScalar(1.6);return root}
 // ---- sprite path: used when ART_FILES.zed is set (Dajori's hand-drawn sheet) ----
 const SHEET={cols:4,rows:3,fw:48,fh:64};let zedTex=null,bossTex=null;
 function sheetTex(img){const t=new THREE.Texture(img);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(1/SHEET.cols,1/SHEET.rows);t.needsUpdate=true;return t}
@@ -383,7 +414,7 @@ function buildSpriteZed(boss){const h=1.75,w=h*SHEET.fw/SHEET.fh;const map=(boss
 function spriteFrame(u,row,t,fps=8){const f=Math.floor(t*fps)%SHEET.cols;u.mat.map.offset.set(f/SHEET.cols,1-(row+1)/SHEET.rows)}
 function animZed(m,mode,t){const u=m.userData;if(u.sprite){spriteFrame(u,mode==="atk"?1:mode==="dig"?2:0,t,mode==="atk"?10:7);return}
   const [aR,aL]=u.arms,[lR,lL]=u.legs;
-  if(mode==="walk"){const s=Math.sin(t*4.5);lR.rotation.x=s*.45;lL.rotation.x=-s*.45;aR.rotation.x=-1.6+Math.sin(t*2.2)*.18;aL.rotation.x=-1.6+Math.sin(t*2.2+1.5)*.18;aR.getObjectByName("fore").rotation.x=-.35+Math.sin(t*6)*.2;aL.getObjectByName("fore").rotation.x=-.35+Math.sin(t*6+2)*.2;
+  if(mode==="walk"){const s=Math.sin(t*4.5);lR.rotation.x=s*.45;lL.rotation.x=-s*.45;aR.rotation.x=-1.6+Math.sin(t*2.2)*.18;aL.rotation.x=-1.6+Math.sin(t*2.2+1.5)*.18;u.fores[0].rotation.x=-.35+Math.sin(t*6)*.2;u.fores[1].rotation.x=-.35+Math.sin(t*6+2)*.2;
     u.head.rotation.z=.12+Math.sin(t*2.25)*.12;u.head.rotation.x=Math.sin(t*4.5)*.06}
   else if(mode==="dig"){lR.rotation.x=lL.rotation.x=0;aR.rotation.x=-2.7+Math.sin(t*9)*.4;aL.rotation.x=-2.7+Math.sin(t*9+2)*.4;u.head.rotation.x=-.3+Math.sin(t*5)*.1}
   else if(mode==="atk"){aR.rotation.x=-1.2+Math.sin(t*12)*.6;aL.rotation.x=-1.2-Math.sin(t*12)*.6;u.head.rotation.x=.25+Math.sin(t*12)*.1}
@@ -412,7 +443,7 @@ const EK=[
  {t:4.4, h:0,    tilt:.18,aR:[-1.8,.15,-.3],aL:[-1.8,.15,-.3],st:1,hd:0,   lR:0,  lL:0}];
 const EMERGE_T=4.4;const EV=[[.45,"hand"],[1.75,"plant"],[2.15,"plant"],[2.5,"head"],[3.25,"snarl"],[3.7,"step"],[4.15,"step"]];
 function ss(x){return x*x*(3-2*x)}
-const _hv=new THREE.Vector3();
+const _hv=new THREE.Vector3(),_EP=new THREE.Vector3();
 function emerge(z,dt,fy=FLOOR,look=null,fx=burst){const m=z.mesh,u=m.userData,slow=z.boss?1.35:1,t=z.t/slow,sc=m.scale.y;
   let i=0;while(i<EK.length-2&&EK[i+1].t<=t)i++;const A=EK[i],B=EK[i+1],k=ss(Math.min(1,Math.max(0,(t-A.t)/(B.t-A.t))));const L=(a,b)=>a+(b-a)*k;
   const trem=t<3.3?Math.sin(t*40)*.012:0;
@@ -420,26 +451,26 @@ function emerge(z,dt,fy=FLOOR,look=null,fx=burst){const m=z.mesh,u=m.userData,sl
   let hR=null;
   if(u.sprite){spriteFrame(u,2,t,6)}
   else{m.rotateX(L(A.tilt,B.tilt));
-    const arm=(a,j,s,PA,PB)=>{a.rotation.x=L(PA[0],PB[0]);a.rotation.z=s*L(PA[1],PB[1]);const f=a.getObjectByName("fore");f.rotation.x=L(PA[2],PB[2])+(t>3.25?Math.sin(t*14+j)*.25:0)};
+    const arm=(a,j,s,PA,PB)=>{a.rotation.x=L(PA[0],PB[0]);a.rotation.z=s*L(PA[1],PB[1]);const f=u.fores[j];f.rotation.x=L(PA[2],PB[2])+(t>3.25?Math.sin(t*14+j)*.25:0)};
     arm(u.arms[0],0,-1,A.aR,B.aR);arm(u.arms[1],1,1,A.aL,B.aL);
-    const st=L(A.st,B.st),aR=u.arms[0];hR=aR.getObjectByName("hand");aR.scale.y=st;hR.scale.set(t>.4&&t<1.75?1.35:1,1/st,t>.4&&t<1.75?1.35:1);
+    const st=L(A.st,B.st),aR=u.arms[0];hR=u.hands[0];aR.scale.y=st;hR.scale.set(t>.4&&t<1.75?1.35:1,1/st,t>.4&&t<1.75?1.35:1);
     if(t>.5&&t<1.75){aR.rotation.z+=Math.sin(t*9)*.06;hR.rotation.y=Math.sin(t*6)*.5;hR.rotation.x=Math.sin(t*11)*.25}else{hR.rotation.set(0,0,0)}
     u.head.rotation.x=L(A.hd,B.hd);u.head.rotation.z=.12;u.legs[0].rotation.x=L(A.lR,B.lR);u.legs[1].rotation.x=L(A.lL,B.lL);
     u.eye.rotation.x=Math.sin(z.t*5.3)*.5;u.eye.rotation.z=Math.sin(z.t*3.7)*.45}
   if(z.decal)z.decal.scale.setScalar(Math.min(1,t*2.2));
-  const P=new THREE.Vector3(m.position.x,fy+.02,m.position.z);if(t<3.3&&Math.random()<.25)fx(P,0x4a3020,1,1.2,1.2,fy);
+  const P=_EP.set(m.position.x,fy+.02,m.position.z);if(t<3.3&&Math.random()<.25)fx(P,0x4a3020,1,1.2,1.2,fy);
   while(z.ev<EV.length&&t>=EV[z.ev][0]){const e=EV[z.ev][1];z.ev++;
     if(e==="hand"){if(hR){hR.getWorldPosition(_hv);_hv.y=fy+.03}else _hv.copy(P);fx(_hv,0x4a3020,z.boss?24:14,2.6,2.2,fy);fx(_hv,0x2a1a0c,6,1.4,2.6,fy);noise(.3,.45);snd(110,.25,"sawtooth",.15,50);if(z.boss)shake=.5}
     else if(e==="plant"){fx(P,0x4a3020,5,1.4,1,fy);snd(80,.1,"square",.12,40)}
     else if(e==="head"){fx(P,0x3b2513,z.boss?24:12,2.8,1.6,fy);noise(.35,.4);snd(70,.4,"sawtooth",.15,45);if(z.boss)shake=.6}
     else if(e==="snarl"){snarl(z.boss);fx(P,0x4a3020,8,2,1.4,fy);if(z.boss)shake=.8}
     else{fx(P,0x4a3020,z.boss?12:5,1.6,1,fy);snd(z.boss?55:90,.15,"square",.15,40);if(z.boss)shake=.35}}
-  if(t>=EMERGE_T){if(!u.sprite){u.arms[0].scale.y=1;hR.scale.set(1,1,1)}if(!look){m.position.y=fy;z.state="walk";z.t=0}return true}return false}
+  if(t>=EMERGE_T){if(!u.sprite){u.arms[0].scale.y=1;hR.scale.set(1,1,1)}if(!look){m.position.y=fy;z.state="walk";z.t=0;if(z.decal){z.decal.userData.fade=1;z.decal=null}}return true}return false}
 function snarl(boss){if(!AC)return;noise(.6,.35);const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),f=boss?55:95;o.type="sawtooth";o2.type="square";
   o.frequency.setValueAtTime(f*1.6,AC.currentTime);o.frequency.exponentialRampToValueAtTime(f,AC.currentTime+.6);o2.frequency.value=f*.51;
   const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=28;lg.gain.value=f*.3;lfo.connect(lg).connect(o.frequency);
   g.gain.setValueAtTime(.001,AC.currentTime);g.gain.exponentialRampToValueAtTime(.3,AC.currentTime+.05);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.7);
-  o.connect(g);o2.connect(g);g.connect(AC.destination);[o,o2,lfo].forEach(x=>{x.start();x.stop(AC.currentTime+.7)})}
+  o.connect(g);o2.connect(g);g.connect(MG);[o,o2,lfo].forEach(x=>{x.start();x.stop(AC.currentTime+.7)})}
 // smoothed screen shake: decaying sum of sines (no per-frame random jitter)
 let shake=0,shT=0;function applyShake(dt){const els=[renderer.domElement,$("cam")];if(shake>0){shake=Math.max(0,shake-dt*1.6);shT+=dt;const A=Math.min(1,shake)**1.5*14;
     const x=A*(Math.sin(shT*41)+.6*Math.sin(shT*67+1))/1.6,y=A*(Math.sin(shT*37+2)+.6*Math.sin(shT*59))/1.6,tr=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;els.forEach(e=>e.style.transform=tr)}
@@ -455,24 +486,24 @@ function spawn(boss=false){const nb=S.breaches.length;const viaBreach=!boss&&nb&
   z.mesh.lookAt(0,z.mesh.position.y,0);scene.add(z.mesh);zombies.push(z);if(boss){S.boss=z;bossBar();flashMsg("☠ BOSS ☠",2500);snd(50,1.5,"sawtooth",.3,30);vib([60,40,60])}}
 const decalGeo=new THREE.PlaneGeometry(1.5,1.5),decalGeoB=new THREE.PlaneGeometry(3.2,3.2);
 function bossBar(){const z=S.boss;$("bossbar").style.display=z&&S.mode==="play"?"block":"none";if(z)$("bossfill").style.width=Math.max(0,z.hp/z.max*100)+"%"}
-function killZ(z,silent){scene.remove(z.mesh);if(z.decal){z.decal.userData.fade=1;if(silent){scene.remove(z.decal);z.decal.material.dispose()}}zombies.splice(zombies.indexOf(z),1);if(z===S.boss){S.boss=false;bossBar()}
+function killZ(z,silent,quiet){scene.remove(z.mesh);if(z.decal){z.decal.userData.fade=1;if(silent){scene.remove(z.decal);z.decal.material.dispose()}}zombies.splice(zombies.indexOf(z),1);if(z===S.boss){S.boss=false;bossBar()}
   z.mesh.userData.mat.dispose();
-  if(!silent){burst(z.mesh.position.clone().setY(z.mesh.position.y+1),0x5a0000,20,3);S.combo++;S.comboT=2.5;S.score+=(z.boss?1000:100)*Math.min(S.combo,10);snd(120,.3,"sawtooth",.2,40);hitStop(z.boss?.14:.07);vib(z.boss?[40,30,80]:30)}}
+  if(!silent){burst(z.mesh.position.clone().setY(z.mesh.position.y+1),0x5a0000,20,3);S.combo++;S.comboT=2.5;S.score+=(z.boss?1000:100)*Math.min(S.combo,10);if(!quiet)SFX.kill(z.boss);hitStop(z.boss?.14:.07);vib(z.boss?[40,30,80]:30)}}
 
 // ---------- shooting ----------
 const ray=new THREE.Raycaster();let lastShot=0,freezeT=0;
 function hitStop(s){freezeT=Math.max(freezeT,s)}
 function muzzle(){const m=$("muzzle");m.style.display="block";m.style.transform=`translate(-50%,-50%) rotate(${Math.random()<.5?0:45}deg)`;CU.flash.value=.12;clearTimeout(m._t);m._t=setTimeout(()=>m.style.display="none",55)}
 function fire(){if(CFG.weapon==="camera")snap();else shoot()}
-function shoot(){const now=performance.now();if(S.reloading||now-lastShot<150)return;if(S.ammo<=0){snd(200,.05,"square",.1);flashMsg("RELOAD!",800);return}
-  lastShot=now;S.ammo--;noise(.12,.4);snd(140,.1,"square",.15,60);muzzle();vib(8);shake=Math.max(shake,.12);
+function shoot(){const now=performance.now();if(S.reloading||now-lastShot<150)return;if(S.ammo<=0){SFX.dry();flashMsg("RELOAD!",800);return}
+  lastShot=now;S.ammo--;SFX.gun();muzzle();vib(8);shake=Math.max(shake,.12);
   ray.setFromCamera({x:0,y:0},camera);const hits=ray.intersectObjects(zombies.flatMap(z=>z.mesh.userData.hits),false).filter(h=>h.point.y>=FLOOR+.03);
   if(hits.length){const h=hits[0];const z=zombies.find(z=>z.mesh===h.object.parent);
     if(z&&z.state!=="bang"){const head=h.object.name==="head";z.hp-=head?(z.boss?4:3):1;z.hitT=.1;hitStop(head?.05:.035);vib(head?22:14);
       z.kb=z.state==="walk"?z.mesh.position.clone().setY(0).normalize().multiplyScalar(z.boss?.08:.18):null;
-      if(z.boss){bossBar();snd(head?900:600,.08,"square",.15,head?1400:300);z.nh=(z.nh||0)+1;if(z.nh%4===0){z.stagger=.6;flashMsg("STAGGERED!",600)}
+      if(z.boss){bossBar();z.nh=(z.nh||0)+1;if(z.nh%4===0){z.stagger=.6;flashMsg("STAGGERED!",600)}
         z.mesh.scale.setScalar(1.6*(.8+.2*Math.max(0,z.hp)/z.max))}
-      burst(h.point,0x880000,8,1.5);if(head)S.score+=50;if(z.hp<=0)killZ(z)}}
+      burst(h.point,0x880000,8,1.5);if(head)S.score+=50;if(z.hp<=0)killZ(z);else SFX.hit(head,z.boss)}}
   else{S.combo=0}
   if(S.ammo===0)setTimeout(reload,300);hud()}
 function reload(){if(S.reloading||S.ammo===MAG||S.mode!=="play")return;S.reloading=true;snd(400,.08,"square",.1);vib(10);hud();setTimeout(()=>{S.ammo=MAG;S.reloading=false;snd(700,.08,"square",.1);hud()},1100)}
@@ -488,7 +519,7 @@ function drawFrame(){const f=$("frame"),w=Math.round(innerWidth*FRAME.x/U),h=Mat
   g.fillStyle="#eee";for(const [x,y,sx,sy] of corners)for(let i=0;i<L;i++){g.fillRect(x+sx*(i+1),y+sy,1,1);g.fillRect(x+sx,y+sy*(i+1),1,1)}
   g.fillStyle="#e22";g.fillRect((w>>1)-1,h>>1,3,1);g.fillRect(w>>1,(h>>1)-1,1,3)}
 addEventListener("resize",()=>{$("frame").width=0;if(CFG.weapon==="camera")drawFrame()});
-function camHud(){const k=snapCd>0?Math.round((1-snapCd/SNAP_CD)*6):6;pxSet($("ammo"),k>=6?"FILM READY":"FILM "+"▮".repeat(k)+"▯".repeat(6-k),{s:U,c:k>=6?"#9f6":"#fc6",a:"l"});$("shutter").classList.toggle("cd",snapCd>0)}
+let _camK=-1;function camHud(){const k=snapCd>0?Math.round((1-snapCd/SNAP_CD)*6):6;if(k===_camK&&$("shutter").classList.contains("cd")===(snapCd>0))return;_camK=k;pxSet($("ammo"),k>=6?"FILM READY":"FILM "+"▮".repeat(k)+"▯".repeat(6-k),{s:U,c:k>=6?"#9f6":"#fc6",a:"l"});$("shutter").classList.toggle("cd",snapCd>0)}
 // camera frame under the game canvas, for photos (the canvas already has it when Pixel Cam is on)
 function frameCanvas(c){const out=document.createElement("canvas");out.width=c.width;out.height=c.height;const g=out.getContext("2d");
   const v=$("cam");if(camOn&&!(vidTex&&CFG.pixelCam)&&v.videoWidth){const sc=Math.max(out.width/v.videoWidth,out.height/v.videoHeight),w=v.videoWidth*sc,h=v.videoHeight*sc;g.drawImage(v,(out.width-w)/2,(out.height-h)/2,w,h)}
@@ -503,14 +534,19 @@ function showPolaroid(fc,n,boss){const W=fc.width,H=fc.height,x0=Math.round(W*(1
     {transform:`translate(-50%,-50%) scale(1) rotate(${r}deg)`,opacity:1,offset:.7},{transform:`translate(${innerWidth*.25}px,${innerHeight*.3}px) scale(.35) rotate(${r*3}deg)`,opacity:0}],{duration:1900,easing:"ease-in-out"});
   an.onfinish=()=>{el.style.display="none"}}
 function whiteFlash(){const f=$("flash");f.style.transition="none";f.style.opacity=1;void f.offsetWidth;f.style.transition="opacity .35s ease-out";f.style.opacity=0}
-function snap(){if(S.mode!=="play")return;if(snapCd>0||captureCb){snd(240,.04,"square",.08);return}
-  snapCd=SNAP_CD;camHud();noise(.07,.55);snd(2400,.03,"square",.12);setTimeout(()=>snd(1300,.05,"square",.1),45);vib([12,30,30]);
-  const v=new THREE.Vector3(),tg=[];for(const z of zombies){const m=z.mesh;if(z.state==="bang"||!m.visible)continue;if(z.state==="dig"&&m.position.y<FLOOR-1.1*m.scale.y)continue;
+function snap(){if(S.mode!=="play")return;if(snapCd>0||captureCb){SFX.dry();return}
+  snapCd=SNAP_CD;camHud();SFX.shutter();vib([12,30,30]);
+  const v=_sv,tg=[];for(const z of zombies){const m=z.mesh;if(z.state==="bang"||!m.visible)continue;if(z.state==="dig"&&m.position.y<FLOOR-1.1*m.scale.y)continue;
     for(const hy of [.9,1.6]){v.copy(m.position).setY(m.position.y+hy*m.scale.y).project(camera);if(v.z<1&&Math.abs(v.x)<FRAME.x&&Math.abs(v.y)<FRAME.y){tg.push(z);break}}}
   captureCb=c=>{let fc=null;try{fc=frameCanvas(c)}catch(e){console.warn("snap",e)}
-    whiteFlash();hitStop(.22);let n=0,boss=false;
-    for(const z of tg){if(!zombies.includes(z))continue;if(z.boss){boss=true;z.hp-=5;z.hitT=.1;z.stagger=.6;bossBar();if(z.hp<=0){killZ(z);n++}}else{killZ(z);n++}}
-    if(!tg.length)S.combo=0;else if(n>1)S.score+=150*(n-1);if(fc)showPolaroid(fc,n,boss);hud()}}
+    whiteFlash();hitStop(.05);setTimeout(()=>snapImpact(tg,fc),85)}}
+// impact lands ~85 ms after the shutter: kills, impact sound, short hit-stop, polaroid
+function snapImpact(tg,fc){let n=0,boss=false;
+  if(S.mode==="play"){for(const z of tg){if(!zombies.includes(z))continue;if(z.boss){boss=true;z.hp-=5;z.hitT=.1;z.stagger=.6;bossBar();if(z.hp<=0){killZ(z,false,true);n++}}else{killZ(z,false,true);n++}}
+    if(!tg.length)S.combo=0;else if(n>1)S.score+=150*(n-1)}
+  if(n||boss){SFX.snapHit(n,boss);hitStop(Math.min(.16,.08+.03*(n-1)+(boss?.04:0)));shake=Math.max(shake,.18+.05*n);vib(boss?[30,20,60]:n>1?[25,20,25,20,40]:25)}else SFX.snapMiss();
+  if(fc)showPolaroid(fc,n,boss);hud()}
+const _sv=new THREE.Vector3();
 // game-over photo: final frame + "my room got overrun" + Zed Head Games wordmark (art/logo.png if set)
 function makeOverrun(fc){const k=3,W=fc.width*k,H=fc.height*k,out=document.createElement("canvas");out.width=W;out.height=H;const g=out.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(fc,0,0,W,H);
   const gr=g.createRadialGradient(W/2,H/2,W*.2,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(90,0,0,.75)");g.fillStyle=gr;g.fillRect(0,0,W,H);
@@ -556,16 +592,17 @@ function drawCross(){const c=document.createElement("canvas");c.className="pxi";
 
 // ---------- off-screen arrows (pooled canvases, no per-frame innerHTML) ----------
 const arrowsEl=$("arrows"),arrowPool=[];function arrowEl(i){while(arrowPool.length<=i){const c=document.createElement("canvas");pxDraw(c,">",{s:U+2,c:"#f33"});arrowsEl.appendChild(c);arrowPool.push(c)}return arrowPool[i]}
-function updArrows(){let n=0;const v=new THREE.Vector3();for(const z of zombies){if(z.state==="bang")continue;v.copy(z.mesh.position).setY(z.mesh.position.y+1).project(camera);
+const _av=new THREE.Vector3(),_afw=new THREE.Vector3();let _edgeK="";
+function updArrows(){let n=0;const v=_av;for(const z of zombies){if(z.state==="bang")continue;v.copy(z.mesh.position).setY(z.mesh.position.y+1).project(camera);
   const behind=v.z>1;if(!behind&&Math.abs(v.x)<1&&Math.abs(v.y)<1)continue;let x=v.x,y=v.y;if(behind){x=-x;y=-y}const a=Math.atan2(-y,x);
   const px=innerWidth/2+Math.cos(a)*innerWidth*.42,py=innerHeight/2+Math.sin(a)*innerHeight*.42;const el=arrowEl(n++);el.style.display="block";el.style.transform=`translate(${px|0}px,${py|0}px) translate(-50%,-50%) rotate(${a.toFixed(2)}rad) scale(${z.boss?1.5:1})`}
   for(let i=n;i<arrowPool.length;i++)arrowPool[i].style.display="none";
-  let best=null,bd=9;const fw=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  let best=null,bd=9;const fw=_afw.set(0,0,-1).applyQuaternion(camera.quaternion);
   for(const z of zombies){if(z.state==="bang")continue;const p=z.mesh.position,d=Math.hypot(p.x,p.z);v.copy(p).setY(p.y+1).project(camera);
     if(v.z<1&&Math.abs(v.x)<.9&&Math.abs(v.y)<.9)continue;if(d<bd){bd=d;best=z}}
   const e=$("edge");if(best&&bd<3.2){const p=best.mesh.position;const yaw=Math.atan2(fw.x,-fw.z),ang=Math.atan2(p.x,-p.z);let da=ang-yaw;da=Math.atan2(Math.sin(da),Math.cos(da));
     const side=Math.abs(da)>2.4?"bottom":da>0?"right":"left";const a=Math.min(1,(3.2-bd)/2+.25);
-    e.style.background=`linear-gradient(to ${side},transparent 75%,rgba(255,0,0,${a.toFixed(2)}))`;e.style.opacity=(performance.now()/240|0)%2?1:.6}else e.style.opacity=0}
+    const k=side+(a*10|0);if(k!==_edgeK){_edgeK=k;e.style.background=`linear-gradient(to ${side},transparent 75%,rgba(255,0,0,${(a*10|0)/10}))`}const o=(performance.now()/240|0)%2?"1":".6";if(e.style.opacity!==o)e.style.opacity=o}else if(e.style.opacity!=="0")e.style.opacity=0}
 
 // ---------- title intro: Zed Head Games tombstone (own small scene: 2 lights, ~7 draw calls) ----------
 const introScene=new THREE.Scene();
@@ -607,17 +644,25 @@ function updateIntro(dt){const z=IZ,m=z.mesh,u=m.userData;const f=introScene.use
   if(z.phase==="wait"){if((performance.now()-introStart)>700)z.phase="dig";return}
   if(z.phase==="dig"){z.t+=dt;if(emerge(z,dt,0,introCam.position,noFx)){z.phase="pose";z.ft=0}return}
   z.ft+=dt;const k=Math.min(1,z.ft/.45),e=ss(k),L=(a,b)=>a+(b-a)*e;
-  if(z.phase==="pose"){z.from=z.from||{tilt:.18,aR:[u.arms[0].rotation.x,-u.arms[0].rotation.z,u.arms[0].getObjectByName("fore").rotation.x],aL:[u.arms[1].rotation.x,u.arms[1].rotation.z,u.arms[1].getObjectByName("fore").rotation.x]};
+  if(z.phase==="pose"){z.from=z.from||{tilt:.18,aR:[u.arms[0].rotation.x,-u.arms[0].rotation.z,u.fores[0].rotation.x],aL:[u.arms[1].rotation.x,u.arms[1].rotation.z,u.fores[1].rotation.x]};
     const F=z.from;m.position.y=L(0,LOGO.y);m.lookAt(introCam.position.x,m.position.y,introCam.position.z);m.rotateY(L(0,LOGO.yaw));m.rotateX(L(F.tilt,LOGO.tilt));
-    const A=(a,s,f,t)=>{a.rotation.x=L(f[0],t[0]);a.rotation.z=s*L(f[1],t[1]);a.getObjectByName("fore").rotation.x=L(f[2],t[2])};
-    A(u.arms[0],-1,F.aR,LOGO.aR);u.arms[1].rotation.x=L(F.aL[0],LOGO.aL[0]);u.arms[1].rotation.z=L(F.aL[1],LOGO.aL[1]);u.arms[1].getObjectByName("fore").rotation.x=L(F.aL[2],LOGO.aL[2]);
-    u.arms[0].getObjectByName("hand").scale.setScalar(L(1,1.3));u.legs[0].rotation.x=L(0,LOGO.lR);u.legs[1].rotation.x=L(0,LOGO.lL);u.head.rotation.x=L(0,LOGO.hx);u.head.rotation.z=L(.12,LOGO.hz);
+    const A=(a,s,f,t)=>{a.rotation.x=L(f[0],t[0]);a.rotation.z=s*L(f[1],t[1]);u.fores[0].rotation.x=L(f[2],t[2])};
+    A(u.arms[0],-1,F.aR,LOGO.aR);u.arms[1].rotation.x=L(F.aL[0],LOGO.aL[0]);u.arms[1].rotation.z=L(F.aL[1],LOGO.aL[1]);u.fores[1].rotation.x=L(F.aL[2],LOGO.aL[2]);
+    u.hands[0].scale.setScalar(L(1,1.3));u.legs[0].rotation.x=L(0,LOGO.lR);u.legs[1].rotation.x=L(0,LOGO.lL);u.head.rotation.x=L(0,LOGO.hx);u.head.rotation.z=L(.12,LOGO.hz);
     if(k>=1){z.phase="freeze";$("overlay").classList.add("ready")}}
   u.eye.rotation.x=Math.sin(performance.now()/300)*.18;u.eye.rotation.z=Math.sin(performance.now()/420)*.15}
 
 // ---------- loop ----------
 let last=performance.now();let paused=false;document.addEventListener("visibilitychange",()=>{paused=document.hidden;last=performance.now()});
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;CU.time.value=now/1000;try{step(now,dt)}catch(err){console.error(err)}}
+const _zl=[];
+// adaptive quality: if frames run long during play, render 1 px coarser (up to 2 steps); UI scale stays the same
+const AQ={lvl:0,ema:16.7,bad:0,good:0,hold:2500,locked:false,auto:!QS.get("pix")};
+function adaptQ(raw){if(!AQ.auto||document.hidden||raw>250||(S.mode!=="play"&&S.mode!=="setup"))return;if(AQ.hold>0){AQ.hold-=raw;return}
+  AQ.ema+=(raw-AQ.ema)*.06;
+  if(AQ.ema>19.5){AQ.bad+=raw;AQ.good=0}else{AQ.bad=Math.max(0,AQ.bad-raw);AQ.good=AQ.ema<13?AQ.good+raw:0}
+  if(AQ.bad>1500&&AQ.lvl<2){AQ.lvl++;AQ.up&&(AQ.locked=true);AQ.bad=0;AQ.hold=2500;AQ.ema=16.7;RQ=AQ.lvl;updFov()}
+  else if(AQ.good>12000&&AQ.lvl>0&&!AQ.locked){AQ.lvl--;AQ.up=1;AQ.good=0;AQ.hold=2500;RQ=AQ.lvl;updFov()}}
+function loop(now){requestAnimationFrame(loop);const raw=now-last,dt=Math.min(.05,raw/1000);last=now;adaptQ(raw);CU.time.value=now/1000;try{step(now,dt)}catch(err){console.error(err)}}
 function step(now,rdt){if(CU.flash.value>0)CU.flash.value=Math.max(0,CU.flash.value-rdt*2);
   if(snapCd>0&&freezeT<=0){snapCd=Math.max(0,snapCd-rdt);if(CFG.weapon==="camera"&&S.mode==="play")camHud()}
   if(S.mode==="title"){updateIntro(rdt);present(introScene,introCam);return}
@@ -628,7 +673,7 @@ function step(now,rdt){if(CU.flash.value>0)CU.flash.value=Math.max(0,CU.flash.va
     S.spawnT-=dt;if(S.toSpawn>0&&S.spawnT<=0&&zombies.length<6+S.wave&&!(S.boss&&zombies.filter(q=>!q.boss).length>=2)){spawn();S.toSpawn--;S.spawnT=Math.max(.6,2.6-S.wave*.2)}
     if(S.toSpawn<=0&&zombies.length===0)nextWave();
     if(S.comboT>0&&(S.comboT-=dt)<=0){S.combo=0;hud()}
-    for(const z of zombies.slice()){z.t+=dt;const m=z.mesh;updHit(z,dt);
+    const zl=_zl;zl.length=0;for(const z of zombies)zl.push(z);for(const z of zl){z.t+=dt;const m=z.mesh;updHit(z,dt);
       if(z.state==="dig"){emerge(z,dt)}
       else if(z.state==="bang"){const b=z.breach;if(z.t>0.8*(4-b.hp)+.8){b.hp--;z.t=0;noise(.25,.5);snd(80,.2,"square",.25);b.mesh.material.opacity=.15+(3-b.hp)*.15;vib(20);
           if(!b.crack){b.crack=new THREE.Mesh(crackGeo,new THREE.MeshBasicMaterial({map:glassTex,transparent:true,depthWrite:false,side:2}));b.crack.position.copy(b.pos);b.crack.quaternion.copy(b.mesh.quaternion);scene.add(b.crack)}
@@ -639,13 +684,13 @@ function step(now,rdt){if(CU.flash.value>0)CU.flash.value=Math.max(0,CU.flash.va
         else{z.atk-=dt;animZed(m,"atk",z.t);if(z.atk<=0&&S.mode==="play"){if(!z.wound){z.wound=1;z.atk=.9;continue}z.atk=z.boss?1.5:2.6;hurt();if(z.boss){m.position.x*=1.6/Math.max(d,.1);m.position.z*=1.6/Math.max(d,.1)}if(S.mode!=="play")break}}}}
   }
   if(dt>0)updParts(dt);
-  for(let i=scene.children.length-1;i>=0;i--){const c=scene.children[i];if(c.userData.fade){c.material.opacity-=dt*.2;if(c.material.opacity<=0){scene.remove(c);c.material.dispose()}}}
+  for(let i=scene.children.length-1;i>=0;i--){const c=scene.children[i];if(c.userData.fade){c.material.opacity-=dt*.6;if(c.material.opacity<=0){scene.remove(c);c.material.dispose()}}}
   if(S.mode==="play"||S.mode==="setup")updArrows();
   present(scene,camera)}
-updFov();pxStatic();hud();drawCross();updPixCam();updWeapon();lensLbl();lagLbl();
+updFov();pxStatic();updMute();hud();drawCross();updPixCam();updWeapon();lensLbl();lagLbl();
 {const tw=Math.max(2,Math.min(8,Math.floor(innerWidth*.9/66)));pxSet($("title"),"SHUTTER\nOF THE DEAD",{s:tw,c:"#d21",sh:"#300"})}
 $("loader").style.display="none";introStart=performance.now();
 requestAnimationFrame(loop);
-window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__snap=()=>snap();window.__CFG=CFG;window.__updPixCam=updPixCam;
+window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__AQ=AQ;window.__A={get AC(){return AC},get MG(){return MG},SFX,get muted(){return muted},get voices(){return voices}};window.__snap=()=>snap();window.__CFG=CFG;window.__updPixCam=updPixCam;
 </script>
 </body></html>
