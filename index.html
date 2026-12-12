@@ -37,11 +37,8 @@ canvas.pt,#gl,.pxi{image-rendering:pixelated;image-rendering:crisp-edges}
   box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px #b22,inset -4px -6px 0 2px #0007;font:inherit;cursor:pointer}
 .btn:active{filter:brightness(1.4);transform:translateY(2px)}
 #reload{right:12px;bottom:calc(16px + env(safe-area-inset-bottom))}
-#mark{left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:#5a2a05}
-#begin{left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom))}
 #recal{left:12px;top:calc(46px + env(safe-area-inset-top));background:#222}
-#floorBtn{left:50%;transform:translateX(-50%);bottom:calc(144px + env(safe-area-inset-bottom));background:#123a24}
-#mark:active,#begin:active,#floorBtn:active{transform:translateX(-50%) translateY(2px)}
+body.setup #recal{top:calc(68px + env(safe-area-inset-top))}
 #bossbar{position:fixed;left:15%;right:15%;top:calc(70px + env(safe-area-inset-top));height:10px;z-index:4;display:none;background:#000;box-shadow:0 0 0 2px #000,0 0 0 4px #ddd}
 #bossbar div{height:100%;width:100%;background:repeating-linear-gradient(90deg,#4c2 0 6px,#2a1 6px 8px);transition:width .15s steps(4)}
 #edge{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0}
@@ -58,7 +55,26 @@ canvas.pt,#gl,.pxi{image-rendering:pixelated;image-rendering:crisp-edges}
 #start{opacity:0;animation:sfade 1s 1s steps(4) both}@keyframes sfade{to{opacity:1}}
 body:has(#overlay.intro) #cross{display:none}
 #go,#camErr{display:none}
-#setupBox{position:absolute;left:10px;right:10px;top:calc(104px + env(safe-area-inset-top));pointer-events:auto;background:#000c;box-shadow:0 0 0 2px #333;padding:8px 10px;display:none}
+/* guided 3-step setup */
+#guide{position:absolute;left:10px;right:10px;top:var(--guideTop,170px);display:none;flex-direction:column;align-items:center;gap:6px;pointer-events:none;text-align:center}
+#guide>div{background:#000b;padding:3px 8px;max-width:100%;box-sizing:border-box}
+#guide>div:empty{display:none}
+#gSteps{background:none!important;padding:0!important}
+#setupBtns{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:10px}
+#setupBtns .btn{position:static;min-width:min(260px,80vw);min-height:56px}
+#setupBtns .btn.alt{background:#222;min-height:48px}
+#floorBtn{background:#123a24}#mark{background:#5a2a05}
+body.setup #tr{visibility:hidden}
+#advBtn{right:12px;top:calc(68px + env(safe-area-inset-top));background:#222;display:none;min-height:44px;padding:6px 10px}
+#modeTog{left:12px;top:calc(124px + env(safe-area-inset-top));display:none;background:#1d2340;min-height:48px;padding:6px 10px}
+#setupBox{position:absolute;left:10px;right:10px;top:var(--advTop,var(--guideTop,170px));z-index:2;pointer-events:auto;background:#000e;box-shadow:0 0 0 2px #333;padding:8px 10px;display:none;max-height:var(--advMax,calc(100vh - var(--guideTop,170px) - 150px));overflow:auto;box-sizing:border-box}
+@media (orientation:landscape) and (max-height:500px){
+ #setupBtns{flex-direction:row;justify-content:center;gap:12px}
+ #setupBtns .btn{min-width:0;min-height:50px}
+ #setupBox{padding:2px 10px}
+ #setupBox label{margin:1px 0;min-height:26px}#setupBox input[type=range]{height:22px}
+ #setupBox .tog{min-height:36px}
+}
 #setupBox label{display:flex;align-items:center;gap:8px;margin:6px 0;min-height:32px}#setupBox input[type=range]{flex:1;accent-color:#b22;height:28px}
 #setupBox .tog{position:static;min-height:40px;padding:4px 10px}
 #frame{position:fixed;left:22%;top:30%;width:56%;height:40%;z-index:3;pointer-events:none;display:none}
@@ -70,7 +86,9 @@ body:has(#overlay.intro) #cross{display:none}
 #goPhoto{max-width:150px;max-height:190px;image-rendering:pixelated;box-shadow:0 0 0 2px #000,0 0 0 5px #e9e4d6;display:none}
 #mute{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:11;min-width:48px;min-height:48px;padding:6px 10px}
 #mute:active{transform:translateX(-50%) translateY(2px)}
-body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));transform:none}body:has(#overlay.intro) #mute:active{transform:translateY(2px)}
+body:has(#overlay.intro) #mute{left:12px;right:auto;transform:none}
+@media (orientation:portrait){body:has(#overlay.intro) #mute{left:auto;right:8px;top:var(--muteTop,128px)}}
+@media (orientation:portrait) and (max-width:340px){body:has(#overlay.intro) #mute{top:calc(var(--muteTop,128px) + 64px)}}body:has(#overlay.intro) #mute:active{transform:translateY(2px)}
 #roll{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);z-index:5;pointer-events:none;display:none;opacity:0;transition:opacity .2s steps(2);
   background:#e3ddcdeb;color:#1a1612;padding:4px 10px;box-shadow:0 0 0 2px #000c,4px 4px 0 #0006;width:min(94vw,760px);max-height:35vh;overflow:hidden;box-sizing:border-box}
 #roll.on{opacity:1}
@@ -78,6 +96,12 @@ body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px +
 #roll>div{display:flex;justify-content:center}#roll .rl{margin:1px 0}
 #roll .rf{margin-top:5px}
 #loreTitle{margin-top:2px}
+@media (orientation:landscape) and (max-height:500px){
+ #overlay.intro #panel{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ #pbot{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:4px 18px}
+ #pbot #start{grid-row:1/span 3;min-width:200px}
+ #pbot>div{grid-column:2}
+}
 #loader{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#c22;font-size:18px;letter-spacing:3px}
 #loader .bar{width:160px;height:10px;box-shadow:0 0 0 2px #000,0 0 0 4px #c22;overflow:hidden}
 #loader .bar i{display:block;height:100%;width:40%;background:#c22;animation:ld 1s steps(8) infinite}@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
@@ -98,16 +122,29 @@ body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px +
   <div id="ammo"></div><div id="msg"></div><div id="roll"></div><div id="arrows"></div>
   <button class="btn" id="reload" data-px="RELOAD"></button>
   <button class="btn" id="recal" data-px="RE-CENTER" data-s="2" aria-label="Re-center"></button>
-  <button class="btn" id="mark" data-px="MARK BREACH"></button>
-  <button class="btn" id="begin" data-px="BEGIN"></button>
-  <button class="btn" id="floorBtn" data-px="SET FLOOR"></button>
   <button class="btn" id="shutter" data-px="SNAP" data-s="3" data-c="#111" aria-label="Take photo"></button>
+  <button class="btn" id="advBtn" data-px="ADVANCED" data-s="2" aria-label="Advanced settings"></button>
+  <button class="btn tog" id="modeTog"></button>
   <div id="setupBox">
     <label><span data-px="HEIGHT" data-s="2"></span><input id="hgt" type="range" min="0.8" max="2" step="0.05" value="1.4"><span id="hgtV"></span></label>
     <label><span data-px="LENS" data-s="2"></span><input id="lens" type="range" min="50" max="85" step="1" value="67"><span id="lensV"></span></label>
     <label><span data-px="SYNC" data-s="2"></span><input id="lag" type="range" min="0" max="250" step="10" value="130"><span id="lagV"></span></label>
-    <label><button class="btn tog" id="pixTog"></button><button class="btn tog" id="modeTog"></button></label>
+    <label><button class="btn tog" id="pixTog"></button></label>
   </div>
+  <div id="guide">
+    <div id="gSteps"></div>
+    <div id="gHead"></div>
+    <div id="gBody"></div>
+    <div id="gNote"></div>
+  </div>
+  <div id="setupBtns">
+    <button class="btn" id="stepNext" data-px="CONTINUE" data-s="3"></button>
+    <button class="btn" id="floorBtn" data-px="SET FLOOR"></button>
+    <button class="btn alt" id="floorOk" data-px="USE DEFAULT" data-s="2"></button>
+    <button class="btn" id="mark" data-px="MARK BREACH"></button>
+    <button class="btn alt" id="begin" data-px="SKIP + BEGIN" data-s="2"></button>
+  </div>
+</div>
 </div>
 <div id="overlay" class="intro">
  <div id="panel" class="panel">
@@ -116,7 +153,7 @@ body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px +
    <button class="btn" id="start" data-px="START" data-s="4"></button>
    <div id="status"></div>
    <div id="loreTitle"></div>
-   <div data-px="TURN OFF SILENT MODE FOR SOUND" data-s="2" data-c="#999"></div>
+   <div data-px="TURN OFF SILENT MODE FOR SOUND" data-s="2" data-c="#999" data-fit="1"></div>
    <div data-px="© 2026 ZED HEAD GAMES" data-s="2" data-c="#777"></div>
   </div>
  </div>
@@ -213,7 +250,7 @@ function pxDraw(c,text,o={}){const s=o.s||U,col=o.c||"#eee",sh=o.sh===undefined?
     ch.forEach((k,ci)=>{const v=FONT[k]??FONT["?"];for(let b=0;b<35;b++)if(Math.floor(v/2**(34-b))%2)g.fillRect(ox+ci*6+(b%5)+dx,li*9+((b/5)|0)+dy,1,1)})})};
   if(sh)put(sh,1,1);put(col,0,0);c.style.width=w*S_+"px";c.style.height=h*S_+"px";return c}
 function pxSet(el,text,o={}){const key=text+"|"+(o.s||U)+"|"+(o.c||"")+"|"+(o.a||"");if(el._pk===key)return;el._pk=key;let c=el.querySelector(":scope>canvas.pt");if(!c){el.textContent="";c=document.createElement("canvas");c.className="pt";el.appendChild(c)}pxDraw(c,text,o)}
-function pxStatic(){document.querySelectorAll("[data-px]").forEach(el=>pxSet(el,el.dataset.px,{s:el.dataset.s?+el.dataset.s:U+1,c:el.dataset.c}))}
+function pxStatic(){document.querySelectorAll("[data-px]").forEach(el=>pxSet(el,el.dataset.px,{s:el.dataset.s?+el.dataset.s:U+1,c:el.dataset.c,fit:el.dataset.fit?1:0}))}
 
 // ============ renderer: low-res target -> palette/dither pass -> nearest upscale ============
 const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,powerPreference:"high-performance"});
@@ -243,7 +280,7 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.05,60);camera.rotation.order="YXZ";
 scene.add(new THREE.HemisphereLight(0xb8bccc,0x2a1a10,1.5));
 const dl=new THREE.DirectionalLight(0xfff4e0,2.2);dl.position.set(2,5,3);scene.add(dl);
-addEventListener("resize",()=>updFov());addEventListener("orientationchange",()=>setTimeout(updFov,300));
+addEventListener("resize",()=>{updFov();loreTitle();if(S.mode==="setup")layoutSetup()});addEventListener("orientationchange",()=>setTimeout(updFov,300));
 
 // ---------- orientation (3DoF) ----------
 const ori={a:0,b:0,g:0,ok:false}; let yawOff=0; let mouseYaw=0,mousePitch=0;
@@ -269,7 +306,7 @@ let LENS=67;function updFov(){const v=$("cam"),W=innerWidth,H=innerHeight;let fo
   PIX=+QS.get("pix")||Math.max(2,Math.round(Math.min(W,H)/200));GW=Math.ceil(W/(PIX+RQ));GH=Math.ceil(H/(PIX+RQ));
   renderer.setSize(GW,GH,false);rt.setSize(GW,GH);updVidUV();
   const nu=Math.max(2,PIX);if(nu!==U){U=nu;pxStatic();hud();drawCross()}
-  introCam.aspect=W/H;introCam.updateProjectionMatrix();camera.fov=fov;camera.aspect=W/H;camera.updateProjectionMatrix()}
+  introCam.aspect=W/H;introCam.updateProjectionMatrix();if(typeof fitIntro==="function"&&S.mode==="title")fitIntro();camera.fov=fov;camera.aspect=W/H;camera.updateProjectionMatrix()}
 $("cam").addEventListener("loadedmetadata",updFov);$("cam").addEventListener("resize",updFov);
 
 // ---------- audio ----------
@@ -334,8 +371,44 @@ function resetRun(){hideRoll();S.hp=MAX_HP;S.score=0;S.combo=0;S.wave=0;S.ammo=M
   for(const z of zombies.slice())killZ(z,true);for(const b of S.breaches){b.hp=0;if(b.crack){scene.remove(b.crack);b.crack=null}}
   clearParts();$("dmg").style.opacity=0}
 function startSetup(){hideRoll();rollN=0;resetRun();S.mode="setup";for(const b of S.breaches){scene.remove(b.mesh)}S.breaches=[];
-  ["mark","begin","floorBtn"].forEach(i=>$(i).style.display="flex");$("setupBox").style.display="block";$("reload").style.display="none";$("shutter").style.display="none";updWeapon();ghost.visible=false;ring.visible=false;
-  flashMsg("1) AIM AT THE FLOOR, SET FLOOR\n2) AIM AT DOORS, MARK BREACH\n3) BEGIN"+(S.motionNote?"\n"+S.motionNote:""),5000);hud()}
+  S.floorSet=false;setupStep=1;advOpen=false;$("setupBtns").style.display="flex";$("reload").style.display="none";$("shutter").style.display="none";updWeapon();ghost.visible=false;ring.visible=false;
+  $("msg").style.opacity=0;clearTimeout($("msg")._t);updSetup();hud()}
+// ---------- guided setup: 1 camera, 2 floor, 3 doors/windows ----------
+let setupStep=1,advOpen=false,gNote="",gNoteT=0;
+function setupNote(t){gNote=t;clearTimeout(gNoteT);updSetup();if(t)gNoteT=setTimeout(()=>{gNote="";updSetup()},2600)}
+function updSetup(){const on=S.mode==="setup";
+  $("guide").style.display=on&&!advOpen?"flex":"none";$("setupBtns").style.display=on&&!(advOpen&&innerWidth>innerHeight&&innerHeight<=500)?"flex":"none";
+  $("advBtn").style.display=on?"flex":"none";$("modeTog").style.display=on?"flex":"none";
+  $("setupBox").style.display=on&&advOpen?"block":"none";
+  pxSet($("advBtn"),advOpen?"CLOSE":"ADVANCED",{s:2});
+  document.body.classList.toggle("setup",on);
+  if(!on)return;
+  const n=S.breaches.length,cam=camOn;
+  const steps=[1,2,3].map(i=>(i<setupStep?"+":i===setupStep?">":" ")+"STEP "+i).join("  ");
+  pxSet($("gSteps"),steps,{s:2,c:"#cfcfcf"});
+  let head,body;
+  if(setupStep===1){head=cam?"CAMERA ON":"NO CAMERA";body=cam?"YOUR ROOM IS THE\nBATTLEFIELD.\nHOLD THE PHONE UPRIGHT.":"PLAYING ON A DARK\nBACKGROUND INSTEAD."}
+  else if(setupStep===2){head="SET THE FLOOR";body="POINT DOWN AT THE FLOOR\nNEAR YOUR FEET, THEN TAP\nSET FLOOR. OR KEEP THE\nDEFAULT 1.40 M HEIGHT."}
+  else{head=innerWidth<400?"MARK THE DOORS":"MARK DOORS + WINDOWS";body="AIM AT EACH DOOR OR WINDOW\nAND TAP MARK. UP TO 4.\nTHEY ARE WHERE ZOMBIES\nBREAK IN."+(n?"\n"+n+" MARKED":"")}
+  if(S.motionNote&&setupStep===1)body+="\n"+S.motionNote;
+  pxSet($("gHead"),head,{s:3,c:"#fff"});pxSet($("gBody"),body,{s:2,c:"#ddd",fit:1});
+  const inlineNote=gNote&&innerWidth>innerHeight&&innerHeight<=500;
+  if(inlineNote)pxSet($("gBody"),gNote,{s:2,c:"#fc6",fit:1});
+  pxSet($("gNote"),inlineNote?"":gNote,{s:2,c:"#fc6",fit:1});
+  $("stepNext").style.display=setupStep===1?"flex":"none";
+  $("floorBtn").style.display=$("floorOk").style.display=setupStep===2?"flex":"none";
+  $("mark").style.display=setupStep===3?"flex":"none";
+  $("begin").style.display=setupStep===3?"flex":"none";
+  pxSet($("begin"),n?"BEGIN":"SKIP + BEGIN",{s:n?3:2});
+  layoutSetup()}
+function layoutSetup(){if(S.mode!=="setup")return;let top=Math.max($("recal").getBoundingClientRect().bottom,$("advBtn").getBoundingClientRect().bottom,$("modeTog").getBoundingClientRect().bottom)+10;
+  if(innerWidth>innerHeight&&innerHeight<=500)top=Math.round($("mute").getBoundingClientRect().bottom)+6;
+  document.documentElement.style.setProperty("--guideTop",Math.round(top)+"px");
+  const aTop=Math.max($("recal").getBoundingClientRect().bottom,$("advBtn").getBoundingClientRect().bottom,$("modeTog").getBoundingClientRect().bottom)+8;document.documentElement.style.setProperty("--advTop",Math.round(aTop)+"px");
+  const sb=$("setupBtns");const bt=sb.style.display==="none"?innerHeight-8:sb.getBoundingClientRect().top;if(bt>aTop)document.documentElement.style.setProperty("--advMax",Math.round(bt-aTop-10)+"px")}
+$("stepNext").onclick=e=>{e.stopPropagation();setupStep=2;gNote="";updSetup();snd(500,.08,"triangle",.15);vib(10)};
+$("advBtn").onclick=e=>{e.stopPropagation();advOpen=!advOpen;updSetup();vib(8)};
+$("floorOk").onclick=e=>{e.stopPropagation();S.floorSet=true;setupStep=3;gNote="";updSetup();snd(500,.1,"triangle");vib(15)};
 // floor plane + calibration ghost
 const ring=new THREE.Mesh(new THREE.RingGeometry(.25,.32,16),new THREE.MeshBasicMaterial({color:0x33ff66,transparent:true,opacity:.7,side:2,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring);ring.visible=false;
 // Invisible floor: depth only, drawn first, hides anything below the floor while the camera still shows.
@@ -344,30 +417,30 @@ let ghost;function setFloor(h){FLOOR=-h;occluder.position.y=FLOOR;pxSet($("hgtV"
   for(const b of S.breaches)placeBreach(b);try{localStorage.sotdH=h}catch(e){}}
 function aimFloorPoint(){const d=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);if(d.y>-.15)return null;const t=FLOOR/d.y;return new THREE.Vector3(d.x*t,FLOOR,d.z*t)}
 $("floorBtn").onclick=e=>{e.stopPropagation();const d=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
-  if(d.y>-.3)return flashMsg("POINT DOWN AT THE FLOOR\nNEAR YOUR FEET FIRST",2000);
+  if(d.y>-.3)return setupNote("POINT DOWN AT THE FLOOR\nNEAR YOUR FEET FIRST");
   const p=aimFloorPoint();ring.position.set(p.x,FLOOR+.01,p.z);ring.visible=true;ghost.position.set(p.x*2.2,FLOOR,p.z*2.2);ghost.lookAt(0,FLOOR,0);ghost.visible=true;S.floorSet=true;snd(500,.1,"triangle");vib(15);
-  flashMsg("FLOOR SET. IF THE GHOST\nFLOATS OR SINKS, FIX HEIGHT",3000)};
+  setupStep=3;setupNote("FLOOR SET")};
 const lensLbl=()=>pxSet($("lensV"),LENS+"°",{s:2}),lagLbl=()=>pxSet($("lagV"),LAG+"MS",{s:2});
 $("hgt").oninput=e=>setFloor(+e.target.value);$("lens").oninput=e=>{LENS=+e.target.value;lensLbl();updFov();try{localStorage.sotdL=LENS}catch(e){}};
 $("lag").oninput=e=>{LAG=+e.target.value;lagLbl();try{localStorage.sotdLag2=LAG}catch(e){}};
-$("modeTog").onclick=e=>{e.stopPropagation();CFG.weapon=CFG.weapon==="camera"?"gun":"camera";try{localStorage.sotdWeapon=CFG.weapon}catch(e){}updWeapon();hud();vib(10);flashMsg(CFG.weapon==="camera"?"CAMERA: SNAP ZOMBIES\nINSIDE THE FRAME":"GUN: TAP TO SHOOT",2000)};
+$("modeTog").onclick=e=>{e.stopPropagation();CFG.weapon=CFG.weapon==="camera"?"gun":"camera";try{localStorage.sotdWeapon=CFG.weapon}catch(e){}updWeapon();hud();vib(10);(S.mode==="setup"?setupNote:flashMsg)(CFG.weapon==="camera"?"CAMERA: SNAP ZOMBIES\nINSIDE THE FRAME":"GUN: TAP TO SHOOT",2000)};
 $("shutter").onclick=e=>{e.stopPropagation();snap()};
 $("pixTog").onclick=e=>{e.stopPropagation();CFG.pixelCam=!CFG.pixelCam;try{localStorage.sotdPixCam=CFG.pixelCam?"1":"0"}catch(e){}updPixCam()};
 try{if(localStorage.sotdH)$("hgt").value=localStorage.sotdH;if(localStorage.sotdL){LENS=+localStorage.sotdL;$("lens").value=LENS}if(localStorage.sotdLag2){LAG=+localStorage.sotdLag2;$("lag").value=LAG}}catch(e){}
 function placeBreach(b){b.pos.set(b.dir.x*BREACH_DIST,FLOOR+1.0,b.dir.z*BREACH_DIST);b.mesh.position.copy(b.pos);b.mesh.lookAt(0,b.pos.y,0);if(b.crack){b.crack.position.copy(b.pos);b.crack.quaternion.copy(b.mesh.quaternion)}}
 const breachGeo=new THREE.PlaneGeometry(1,2),crackGeo=new THREE.PlaneGeometry(1,1.8);
-$("mark").onclick=e=>{e.stopPropagation();if(S.breaches.length>=4)return flashMsg("MAX 4 BREACHES");
-  const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);dir.y=0;if(dir.lengthSq()<1e-4)return flashMsg("AIM AT THE DOOR,\nNOT STRAIGHT UP OR DOWN");dir.normalize();
+$("mark").onclick=e=>{e.stopPropagation();if(S.breaches.length>=4)return setupNote("MAX 4 BREACHES");
+  const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);dir.y=0;if(dir.lengthSq()<1e-4)return setupNote("AIM AT THE DOOR,\nNOT STRAIGHT UP OR DOWN");dir.normalize();
   const m=new THREE.Mesh(breachGeo,new THREE.MeshBasicMaterial({color:0xff6600,transparent:true,opacity:.25,side:2,depthWrite:false}));
   scene.add(m);const b={dir,pos:new THREE.Vector3(),mesh:m,hp:0};placeBreach(b);S.breaches.push(b);snd(600,.1,"triangle");vib(15);
-  flashMsg("BREACH "+S.breaches.length+" MARKED")};
-function beginPlay(){["mark","begin","floorBtn"].forEach(i=>$(i).style.display="none");$("setupBox").style.display="none";const camW=CFG.weapon==="camera";$("reload").style.display=camW?"none":"flex";$("shutter").style.display=camW?"flex":"none";snapCd=0;updWeapon();ring.visible=false;ghost.visible=false;
-  for(const b of S.breaches)b.mesh.material.opacity=.08;S.mode="play";nextWave()}
+  setupNote("BREACH "+S.breaches.length+" MARKED")};
+function beginPlay(){$("setupBtns").style.display="none";$("setupBox").style.display="none";const camW=CFG.weapon==="camera";$("reload").style.display=camW?"none":"flex";$("shutter").style.display=camW?"flex":"none";snapCd=0;updWeapon();ring.visible=false;ghost.visible=false;
+  for(const b of S.breaches)b.mesh.material.opacity=.08;S.mode="play";updSetup();nextWave()}
 $("begin").onclick=e=>{e.stopPropagation();beginPlay()};
 $("recal").onclick=e=>{e.stopPropagation();recenter();vib(10)};
 $("reload").onclick=e=>{e.stopPropagation();reload()};
 $("mute").onclick=e=>{e.stopPropagation();unlockAudio();setMute(!muted);vib(8);if(!muted)snd(660,.06,"triangle",.15,990)};
-["mark","begin","recal","reload","floorBtn","setupBox","shutter","mute"].forEach(id=>$(id).addEventListener("pointerdown",e=>e.stopPropagation()));
+["mark","begin","recal","reload","floorBtn","floorOk","stepNext","advBtn","modeTog","setupBox","shutter","mute"].forEach(id=>$(id).addEventListener("pointerdown",e=>e.stopPropagation()));
 
 // ---------- input ----------
 const pointers=new Set();let drag=null;
@@ -552,7 +625,7 @@ function shoot(){const now=performance.now();if(S.reloading||now-lastShot<150)re
       z.kb=z.state==="walk"?z.mesh.position.clone().setY(0).normalize().multiplyScalar(z.boss?.08:.18):null;
       if(z.boss){bossBar();z.nh=(z.nh||0)+1;if(z.nh%4===0){z.stagger=.6;flashMsg("STAGGERED!",600)}
         z.mesh.scale.setScalar(1.6*(.8+.2*Math.max(0,z.hp)/z.max))}
-      burst(h.point,0x880000,8,1.5);if(head)S.score+=50;if(z.hp<=0)killZ(z);else SFX.hit(head,z.boss)}}
+      burst(h.point,0x880000,8,1.5);if(head)S.score+=50;if(z.hp<=0){killZ(z);whiteFlash()}else SFX.hit(head,z.boss)}}
   else{S.combo=0}
   if(S.ammo===0)setTimeout(reload,300);hud()}
 function reload(){if(S.reloading||S.ammo===MAG||S.mode!=="play")return;S.reloading=true;snd(400,.08,"square",.1);vib(10);hud();setTimeout(()=>{S.ammo=MAG;S.reloading=false;snd(700,.08,"square",.1);hud()},1100)}
@@ -632,7 +705,7 @@ function showRoll(i){if(!LORE_CAPTIONS.length)return;const c=LORE_CAPTIONS[i%LOR
   el.style.maxHeight=Math.floor(limit)+"px";
   requestAnimationFrame(()=>el.classList.add("on"));clearTimeout(rollT);rollT=setTimeout(hideRoll,5200)}
 function hideRoll(){const el=$("roll");if(!el||el.style.display==="none")return;clearTimeout(rollT);el.classList.remove("on");setTimeout(()=>{if(!el.classList.contains("on"))el.style.display="none"},220)}
-function loreTitle(){const el=$("loreTitle");if(!el)return;if(!LORE_TITLE){el.style.display="none";return}el.style.display="block";pxSet(el,wrapPx(LORE_TITLE,Math.floor(innerWidth*.9/12)).join("\n"),{s:2,c:"#b9a98a"})}
+function loreTitle(){const el=$("loreTitle");if(!el)return;if(!LORE_TITLE){el.style.display="none";return}el.style.display="block";const land=innerWidth>innerHeight&&innerHeight<=500;pxSet(el,wrapPx(LORE_TITLE,Math.floor(innerWidth*(land?.42:.9)/12)).join("\n"),{s:2,c:"#b9a98a"})}
 
 // ---------- waves ----------
 function nextWave(){S.wave++;S.toSpawn=3+S.wave*2;S.spawnT=1.5;if(S.wave>1)showRoll(rollN++);else flashMsg("WAVE "+S.wave,2000);if(S.wave%3===0)setTimeout(()=>S.mode==="play"&&spawn(true),2500);hud()}
@@ -762,8 +835,28 @@ function step(now,rdt){if(CU.flash.value>0)CU.flash.value=Math.max(0,CU.flash.va
   for(let i=scene.children.length-1;i>=0;i--){const c=scene.children[i];if(c.userData.fade){c.material.opacity-=dt*.6;if(c.material.opacity<=0){scene.remove(c);c.material.dispose()}}}
   if(S.mode==="play"||S.mode==="setup")updArrows();
   present(scene,camera)}
+// title layout: the logo gets its own band at the top, the START block keeps the bottom, and the tombstone + zombie
+// are framed (zoom + vertical shift) into the space between them, so nothing overlaps at any screen size.
+const _fp=new THREE.Vector3();
+function fitIntro(){const W=innerWidth,H=innerHeight,land=W>H;
+  let tw=Math.max(2,Math.min(8,Math.floor(W*.9/66)));if(land)tw=Math.max(2,Math.min(tw,Math.floor(H*.2/18)));
+  pxSet($("title"),"SHUTTER\nOF THE DEAD",{s:tw,c:"#d21",sh:"#300"});
+  document.documentElement.style.setProperty("--muteTop",Math.round($("title").getBoundingClientRect().bottom+6)+"px");
+  const tB=$("title").getBoundingClientRect().bottom,sT=$("start").getBoundingClientRect().top;
+  const top=tB+Math.max(8,H*.015),bot=sT-Math.max(8,H*.015),band=Math.max(40,bot-top);
+  introCam.aspect=W/H;introCam.clearViewOffset();
+  const py=v=>{_fp.copy(v).project(introCam);return (1-_fp.y)/2*H};
+  const hi=new THREE.Vector3(0,2.3,-.7),lo=new THREE.Vector3(0,-.05,1.2);
+  let fov=50,span=0;
+  for(let i=0;i<40;i++){introCam.fov=fov;introCam.updateProjectionMatrix();introCam.updateMatrixWorld(true);span=py(lo)-py(hi);if(span<=band||fov>=100)break;fov+=2}
+  // vertical shift: move the rendered image so the art's top sits at the band top (or centred if there is spare room)
+  const want=top+Math.max(0,(band-span)/2),dy=want-py(hi);
+  // positive view offset y moves the image up, so shift down with a negative offset
+  if(Math.abs(dy)>.5){introCam.setViewOffset(W,H,0,-dy,W,H)}
+  introCam.updateProjectionMatrix();
+  window.__fit={tB,sT,top,bot,band,span,dy,fov}}
 updFov();pxStatic();loreTitle();updMute();hud();drawCross();updPixCam();updWeapon();lensLbl();lagLbl();
-{const tw=Math.max(2,Math.min(8,Math.floor(innerWidth*.9/66)));pxSet($("title"),"SHUTTER\nOF THE DEAD",{s:tw,c:"#d21",sh:"#300"})}
+fitIntro()
 $("loader").style.display="none";introStart=performance.now();
 requestAnimationFrame(loop);
 window.__lore={show:showRoll,hide:hideRoll};window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__AQ=AQ;window.__A={get AC(){return AC},get MG(){return MG},SFX,get muted(){return muted},get voices(){return voices}};window.__snap=()=>snap();window.__CFG=CFG;window.__updPixCam=updPixCam;
