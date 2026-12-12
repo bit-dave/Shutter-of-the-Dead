@@ -71,12 +71,12 @@ body:has(#overlay.intro) #cross{display:none}
 #mute{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:11;min-width:48px;min-height:48px;padding:6px 10px}
 #mute:active{transform:translateX(-50%) translateY(2px)}
 body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));transform:none}body:has(#overlay.intro) #mute:active{transform:translateY(2px)}
-#roll{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:5;pointer-events:auto;display:none;opacity:0;transition:opacity .2s steps(2);
-  background:#d9d3c2;color:#1a1612;padding:8px 10px;box-shadow:0 0 0 2px #000,5px 5px 0 #0008;max-width:92vw;box-sizing:border-box}
+#roll{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);z-index:5;pointer-events:none;display:none;opacity:0;transition:opacity .2s steps(2);
+  background:#e3ddcdeb;color:#1a1612;padding:4px 10px;box-shadow:0 0 0 2px #000c,4px 4px 0 #0006;width:min(94vw,760px);max-height:35vh;overflow:hidden;box-sizing:border-box}
 #roll.on{opacity:1}
-#roll .rs{border-bottom:2px solid #1a161266;padding-bottom:4px;margin-bottom:6px}
-#roll>div{display:flex;justify-content:center}#roll .rl{margin:3px 0}
-#roll .rf{margin-top:6px}
+#roll .rs{border-bottom:2px solid #1a161266;padding-bottom:2px;margin-bottom:3px}
+#roll>div{display:flex;justify-content:center}#roll .rl{margin:1px 0}
+#roll .rf{margin-top:5px}
 #loreTitle{margin-top:2px}
 #loader{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#c22;font-size:18px;letter-spacing:3px}
 #loader .bar{width:160px;height:10px;box-shadow:0 0 0 2px #000,0 0 0 4px #c22;overflow:hidden}
@@ -603,29 +603,35 @@ function makeOverrun(fc){const k=3,W=fc.width*k,H=fc.height*k,out=document.creat
   const txt=(t,s,c,y)=>{const tc=pxDraw(document.createElement("canvas"),t,{s:1,c,sh:"#000"});const sc=Math.max(1,Math.min(s,Math.floor(W*.92/tc.width)));g.drawImage(tc,(W-tc.width*sc)/2|0,y|0,tc.width*sc,tc.height*sc)};
   txt("MY ROOM GOT\nOVERRUN",k*3,"#e22",H*.025);txt(`WAVE ${S.wave}   SCORE ${S.score}`,k*2,"#eee",H*.82);
   if(ART.logo){const L=ART.logo,sc=Math.max(1,Math.floor(Math.min(W*.5/L.width,H*.07/L.height)));g.drawImage(L,(W-L.width*sc)/2|0,H*.875|0,L.width*sc,L.height*sc)}else txt("ZED HEAD GAMES",k*2,"#9c3",H*.88);
-  if(LORE_OVERRUN)txt(LORE_OVERRUN,k,"#c9b896",H*.965);else txt("SHUTTER OF THE DEAD",k,"#999",H*.95);return out}
+  if(LORE_OVERRUN)txt(LORE_OVERRUN,k*2,"#ffe9a8",H*.945);else txt("SHUTTER OF THE DEAD",k,"#999",H*.95);return out}
 async function sharePhoto(){const url=location.href.split(/[?#]/)[0];if(!overFile)return shareRun();
   try{if(navigator.canShare&&navigator.share&&navigator.canShare({files:[overFile]})){await navigator.share({files:[overFile],title:"Shutter of the Dead",text:shareText()+" "+url});return}}catch(e){if(e&&e.name==="AbortError")return}
   const a=document.createElement("a");a.href=URL.createObjectURL(overFile);a.download=overFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);pxSet($("goNote"),"PHOTO SAVED",{s:2,c:"#8f8"})}
 
 // ---------- camera-roll captions (between waves) ----------
-let rollT=0,rollN=0,rollShown=0;
+let rollT=0,rollN=0;
 function wrapPx(t,cols){const out=[];for(const para of String(t).split("\n")){let cur="";for(const w of para.split(/\s+/).filter(Boolean)){if(!cur)cur=w;else if((cur+" "+w).length<=cols)cur+=" "+w;else{out.push(cur);cur=w}}
     while(cur.length>cols){out.push(cur.slice(0,cols));cur=cur.slice(cols)}out.push(cur)}return out.filter((l,i,a)=>l||a.length===1)}
-function rollScale(){return Math.max(2,Math.min(U,3))}
-function showRoll(i){if(!LORE_CAPTIONS.length)return;const c=LORE_CAPTIONS[i%LORE_CAPTIONS.length],el=$("roll"),sc=rollScale(),cols=Math.max(14,Math.floor(innerWidth*.86/(sc*6))-1);
-  el.replaceChildren();const add=(cls,t,o)=>{const d=document.createElement("div");d.className=cls;pxSet(d,t,o);el.appendChild(d)};
-  const stamp=c.stamp.replace(/^IMG_\d+/, "IMG_"+String(412+i).padStart(4,"0"));
-  {const d=document.createElement("div");d.className="rs";const row=document.createElement("div");row.style.cssText="display:flex;flex-direction:column;align-items:center;gap:2px;width:100%";
-    const t1=document.createElement("canvas");pxDraw(t1,stamp,{s:sc,c:"#1a1612",sh:""});const t2=document.createElement("canvas");pxDraw(t2,"TAP TO CLOSE",{s:Math.max(1,sc-1),c:"#6a5a48",sh:""});
-    row.append(t1,t2);d.appendChild(row);el.appendChild(d)}
-  for(const l of c.lines||[])add("rl",wrapPx(l,cols).join("\n"),{s:sc,c:"#1a1612",sh:""});
-  if(c.file)add("rf",wrapPx(c.file,cols+6).join("\n"),{s:Math.max(1,sc-1),c:"#5a4a3a",sh:""});
-  el.style.display="block";rollShown=performance.now();requestAnimationFrame(()=>el.classList.add("on"));clearTimeout(rollT);rollT=setTimeout(hideRoll,5200)}
-function hideRoll(){if(performance.now()-rollShown<700)return;const el=$("roll");if(!el||el.style.display==="none")return;clearTimeout(rollT);el.classList.remove("on");setTimeout(()=>{if(!el.classList.contains("on"))el.style.display="none"},220)}
-$("roll").addEventListener("pointerdown",e=>{e.stopPropagation();hideRoll()});
-$("roll").addEventListener("pointerup",e=>e.stopPropagation());
-addEventListener("pointerdown",()=>hideRoll(),true);
+// Top band under the HUD, pointer-events:none, closes only on its timer, so it never blocks aiming or shooting.
+function showRoll(i){if(!LORE_CAPTIONS.length)return;const c=LORE_CAPTIONS[i%LORE_CAPTIONS.length],el=$("roll");
+  const land=innerWidth>innerHeight,maxH=innerHeight*.35;
+  const hb=[...document.querySelectorAll("#hud > div")].filter(d=>d.id!=="roll"&&d.id!=="msg"&&d.id!=="arrows"&&d.id!=="ammo").map(d=>{let b=0;for(const c of [d,...d.querySelectorAll("*")]){const r=c.getBoundingClientRect();if(r.height&&getComputedStyle(c).display!=="none")b=Math.max(b,r.bottom)}return b});
+  const top=Math.max(...hb,...["recal","mute"].map(id=>{const r=$(id).getBoundingClientRect();return r.height?r.bottom:0}))+(land?6:8);
+  const limit=Math.min(innerHeight*.35,innerHeight-top-4);
+  el.style.top=Math.round(top)+"px";
+  let sc=Math.max(1,Math.min(U,land?2:3)),fits=false;
+  const build=(scale,withFile)=>{const cols=Math.max(14,Math.floor((Math.min(innerWidth*.94,760)-24)/(scale*6))-1);
+    el.replaceChildren();const add=(cls,t,o)=>{const d=document.createElement("div");d.className=cls;pxSet(d,t,o);el.appendChild(d)};
+    const stamp=c.stamp.replace(/^IMG_\d+/, "IMG_"+String(412+i).padStart(4,"0"));
+    add("rs",wrapPx(stamp,cols+6).join("\n"),{s:scale,c:"#1a1612",sh:""});
+    for(const l of c.lines||[])add("rl",wrapPx(l,cols).join("\n"),{s:scale,c:"#1a1612",sh:""});
+    if(c.file&&withFile)add("rf",wrapPx(c.file,cols+6).join("\n"),{s:Math.max(1,scale-1),c:"#4a3c2e",sh:""});
+    el.style.maxHeight="none";el.style.display="block";return el.scrollHeight<=limit+1};
+  // keep the text as large as possible: drop the small file tag before shrinking the font
+  outer:for(let k=sc;k>=1;k--){for(const withFile of [true,false]){fits=build(k,withFile);if(fits){sc=k;break outer}}}
+  el.style.maxHeight=Math.floor(limit)+"px";
+  requestAnimationFrame(()=>el.classList.add("on"));clearTimeout(rollT);rollT=setTimeout(hideRoll,5200)}
+function hideRoll(){const el=$("roll");if(!el||el.style.display==="none")return;clearTimeout(rollT);el.classList.remove("on");setTimeout(()=>{if(!el.classList.contains("on"))el.style.display="none"},220)}
 function loreTitle(){const el=$("loreTitle");if(!el)return;if(!LORE_TITLE){el.style.display="none";return}el.style.display="block";pxSet(el,wrapPx(LORE_TITLE,Math.floor(innerWidth*.9/12)).join("\n"),{s:2,c:"#b9a98a"})}
 
 // ---------- waves ----------
