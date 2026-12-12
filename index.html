@@ -37,9 +37,8 @@ canvas.pt,#gl,.pxi{image-rendering:pixelated;image-rendering:crisp-edges}
   box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px #b22,inset -4px -6px 0 2px #0007;font:inherit;cursor:pointer}
 .btn:active{filter:brightness(1.4);transform:translateY(2px)}
 #reload{right:12px;bottom:calc(16px + env(safe-area-inset-bottom))}
-#recal{left:12px;top:calc(46px + env(safe-area-inset-top));background:#222}
-body.setup #recal{top:calc(68px + env(safe-area-inset-top))}
-#bossbar{position:fixed;left:15%;right:15%;top:calc(70px + env(safe-area-inset-top));height:10px;z-index:4;display:none;background:#000;box-shadow:0 0 0 2px #000,0 0 0 4px #ddd}
+#recal{left:12px;top:calc(64px + env(safe-area-inset-top));background:#222}
+#bossbar{position:fixed;left:15%;right:15%;top:calc(122px + env(safe-area-inset-top));height:10px;z-index:4;display:none;background:#000;box-shadow:0 0 0 2px #000,0 0 0 4px #ddd}
 #bossbar div{height:100%;width:100%;background:repeating-linear-gradient(90deg,#4c2 0 6px,#2a1 6px 8px);transition:width .15s steps(4)}
 #edge{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0}
 #dmg{position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(transparent 40%,#a00c);opacity:0;transition:opacity .3s steps(4)}
@@ -89,13 +88,8 @@ body.setup #tr{visibility:hidden}
 body:has(#overlay.intro) #mute{left:12px;right:auto;transform:none}
 @media (orientation:portrait){body:has(#overlay.intro) #mute{left:auto;right:8px;top:var(--muteTop,128px)}}
 @media (orientation:portrait) and (max-width:340px){body:has(#overlay.intro) #mute{top:calc(var(--muteTop,128px) + 64px)}}body:has(#overlay.intro) #mute:active{transform:translateY(2px)}
-#roll{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);z-index:5;pointer-events:none;display:none;opacity:0;transition:opacity .2s steps(2);
-  background:#e3ddcdeb;color:#1a1612;padding:4px 10px;box-shadow:0 0 0 2px #000c,4px 4px 0 #0006;width:min(94vw,760px);max-height:35vh;overflow:hidden;box-sizing:border-box}
-#roll.on{opacity:1}
-#roll .rs{border-bottom:2px solid #1a161266;padding-bottom:2px;margin-bottom:3px}
-#roll>div{display:flex;justify-content:center}#roll .rl{margin:1px 0}
-#roll .rf{margin-top:5px}
 #loreTitle{margin-top:2px}
+#quip{position:absolute;left:0;right:0;top:calc(122px + env(safe-area-inset-top));display:flex;justify-content:center;opacity:0;transition:opacity .2s steps(2);pointer-events:none}
 @media (orientation:landscape) and (max-height:500px){
  #overlay.intro #panel{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
  #pbot{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:4px 18px}
@@ -119,7 +113,7 @@ body:has(#overlay.intro) #mute{left:12px;right:auto;transform:none}
 <div id="hud">
   <div id="tl"><span id="hearts"></span></div>
   <div id="tr"><div id="score"></div><div id="combo"></div><div id="wave"></div></div>
-  <div id="ammo"></div><div id="msg"></div><div id="roll"></div><div id="arrows"></div>
+  <div id="ammo"></div><div id="msg"></div><div id="quip"></div><div id="arrows"></div>
   <button class="btn" id="reload" data-px="RELOAD"></button>
   <button class="btn" id="recal" data-px="RE-CENTER" data-s="2" aria-label="Re-center"></button>
   <button class="btn" id="shutter" data-px="SNAP" data-s="3" data-c="#111" aria-label="Take photo"></button>
@@ -190,47 +184,18 @@ const ART_FILES={
 };
 const ART={};
 
-// ============ CAMERA-ROLL CAPTIONS (lore) — edit freely ============
-// Shown between waves like a photo-roll entry: a date/place stamp plus up to 3 short lines.
-// Short lines wrap on their own to fit the screen; use "\n" for a manual line break.
-// Written to the Zed Head Games writing guide: place first, calm and dated, documented facts kept
-// separate from claims and theories. No names of real families, witnesses or living people.
-// stamp = the roll entry line; lines = 1-3 lines; file = small source tag at the bottom.
-const LORE_CAPTIONS=[
-  // inspired by a 1950s farmhouse-siege report
-  {stamp:"IMG_0412  YOUR ROOM  NIGHT",
-   lines:["This is your floor.","Oct 9, 1953. A farm family outside Harrow's End, in Tallow County, said small figures came to their farmhouse windows all night.","The county ledger lists the report. It lists no tracks."],
-   file:"FILE: HARROW'S END, 1953 (REPORTED)"},
-  // inspired by 1860s spirit photography and the 1869 fraud trial
-  {stamp:"IMG_0413  YOUR ROOM  NIGHT",
-   lines:["This is your door.","Vesper Row, 1868. A portrait photographer, O. Lund, sold sittings with a faint extra figure standing behind the sitter.","He said it was the dead. In 1872 a court heard the fraud case and let him go."],
-   file:"FILE: LUND PORTRAITS, 1868 (TRIAL RECORDED)"},
-  // inspired by the 1936 staircase ghost photograph
-  {stamp:"IMG_0414  YOUR ROOM  NIGHT",
-   lines:["This is your hallway.","Mar 14, 1931. Two men photographing the staircase at Greywater House said a veiled shape came down the steps toward them.","The print ran in a weekly paper. Whether it shows anyone is still argued."],
-   file:"FILE: GREYWATER HOUSE, 1931 (DISPUTED)"},
-  // inspired by the search after the 1955 farmhouse night
-  {stamp:"IMG_0415  YOUR ROOM  LATE",
-   lines:["This is your window. The boards are on the inside.","The morning after Harrow's End, the constable found one torn screen and footprints that stopped at the fence.","Neighbors said barn owls. The family never changed their account."],
-   file:"FILE: HARROW'S END, 1953 (CLAIMED)"},
-  // inspired by the grieving families who sat for spirit portraits
-  {stamp:"IMG_0416  YOUR ROOM  LATE",
-   lines:["This is your kitchen. The lamp is the only light on.","Lund's customers were mostly families still waiting on letters that had stopped coming.","They paid for one more look. The ledger calls it a sitting fee."],
-   file:"FILE: LUND LEDGER, 1869 (RECORDED)"},
-  // inspired by the disputed examination of the 1936 staircase photo
-  {stamp:"IMG_0417  YOUR ROOM  LATE",
-   lines:["This is your doorway. Look at the frame, not the dark.","One examiner who questioned the two men at Greywater found their story hard to shake.","A later study found a faint second line along every stair."],
-   file:"FILE: GREYWATER HOUSE, 1931 (DISPUTED)"},
-  // fictional wrap-up, no real anchor
-  {stamp:"IMG_0418  YOUR ROOM  LATER",
-   lines:["This is your room. Every door you marked is a window somewhere else.","A family once watched the glass all night.","Count the breaches before you count the shots."],
-   file:""},
-];
-// One quiet line under the title on the tombstone intro. Set to "" to hide.
-const LORE_TITLE="EVERY PHOTO KEEPS SOMETHING. NAMES AND PLACES ARE FICTIONAL.";
-// One line printed on the game-over "my room got overrun" photo. Set to "" to hide.
-const LORE_OVERRUN="FILE: YOUR ROOM. LAST FRAME ON THE ROLL.";
+// ============ SILLY LINES — edit freely (all pixel font, A-Z 0-9 and basic punctuation) ============
+// One line under START on the title screen. Set to "" to hide.
+const TITLE_LINE="ALL ZOMBIES ARE FICTIONAL. THEY STILL WANT YOUR SNACKS.";
+// Game-over "my room got overrun" photo: one is picked at random; use \n for a second line.
+const OVERRUN_LINES=["YOUR ROOM: 0\nZOMBIES: ALL OF THEM","THEY MOVED IN.\nNO REFUNDS.","THEY ATE THE WI-FI\nAND THE SNACKS","10/10 WOULD NOT\nSURVIVE AGAIN"];
+// New-wave one-liner: tiny, top of the screen, never blocks taps. Wave 1 uses WAVE_QUIPS[0], and so on, then loops.
+const WAVE_QUIPS=["SAY CHEESE.","THEY BROUGHT FRIENDS.","NOW WITH HATS.","SOMEONE ORDERED BRAINS?","THIS IS FINE.","STILL NO REFUNDS.","THE CONE GANG RETURNS.","IT'S A HAT PARTY."];
 await Promise.all(Object.entries(ART_FILES).filter(([,s])=>s).map(([k,src])=>new Promise(r=>{const i=new Image();i.onload=()=>{ART[k]=i;r()};i.onerror=()=>{console.warn("art missing",src);r()};i.src=src})));
+function mkIcon(rows,pal){const c=document.createElement("canvas");c.width=rows[0].length;c.height=rows.length;const g=c.getContext("2d");rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));return c}
+// 16-bit style HUD icons drawn in code: heart (health) and shotgun shell (ammo)
+if(!ART.heart)ART.heart=mkIcon([".kkk.kkk.","kpprkrrrk","kprrrrrrk","krrrrrrdk",".krrrrdk.","..krrdk..","...kdk...","....k...."],{k:"#2a0508",r:"#e0262f",p:"#ff9aa0",d:"#8e1018"});
+if(!ART.shell)ART.shell=mkIcon([".kk.","krrk","krhk","krrk","kbbk","kbyk","kbbk","kkkk"],{k:"#1a0a06",r:"#d8321e",h:"#f58a6a",b:"#b8841c",y:"#f4d868"});
 
 const $=id=>document.getElementById(id);
 const QS=new URLSearchParams(location.search);
@@ -367,10 +332,10 @@ $("start").onclick=async()=>{
   if(await tryCamera())enterGame()};
 $("camRetry").onclick=async e=>{e.stopPropagation();vib(10);if(await tryCamera())enterGame()};
 $("camSkip").onclick=e=>{e.stopPropagation();camOn=false;updPixCam();enterGame()};
-function resetRun(){hideRoll();S.hp=MAX_HP;S.score=0;S.combo=0;S.wave=0;S.ammo=MAG;S.reloading=false;S.toSpawn=0;
+function resetRun(){hideQuip();S.hp=MAX_HP;S.score=0;S.combo=0;S.wave=0;S.ammo=MAG;S.reloading=false;S.toSpawn=0;
   for(const z of zombies.slice())killZ(z,true);for(const b of S.breaches){b.hp=0;if(b.crack){scene.remove(b.crack);b.crack=null}}
   clearParts();$("dmg").style.opacity=0}
-function startSetup(){hideRoll();rollN=0;resetRun();S.mode="setup";for(const b of S.breaches){scene.remove(b.mesh)}S.breaches=[];
+function startSetup(){resetRun();S.mode="setup";for(const b of S.breaches){scene.remove(b.mesh)}S.breaches=[];
   S.floorSet=false;setupStep=1;advOpen=false;$("setupBtns").style.display="flex";$("reload").style.display="none";$("shutter").style.display="none";updWeapon();ghost.visible=false;ring.visible=false;
   $("msg").style.opacity=0;clearTimeout($("msg")._t);updSetup();hud()}
 // ---------- guided setup: 1 camera, 2 floor, 3 doors/windows ----------
@@ -481,11 +446,12 @@ function zedGeo(){if(ZG.ok)return ZG;const V=(x,y)=>new THREE.Vector2(x,y);
   ZG.pant=new THREE.CylinderGeometry(.075,.12,.6,6,1,true);ZG.rib=new THREE.TorusGeometry(1,.16,4,8,Math.PI*1.35);
   ZG.cord=new THREE.CylinderGeometry(.008,.008,.2,4).translate(0,-.1,.04);
   ZG.hair=[];for(let i=0;i<5;i++){const a=(i/4-.5)*2.2;ZG.hair.push(new THREE.CylinderGeometry(.012,.02,.14,4).rotateX(.5).rotateZ(-a*.5).translate(Math.sin(a)*.12,.2,-.06))}
+  ZG.cone=new THREE.ConeGeometry(1,1,6);
   ZG.hitBody=new THREE.CapsuleGeometry(.24,.95,2,6);ZG.hitHead=new THREE.SphereGeometry(.19,8,6);ZG.ok=1;return ZG}
-const ZC={n:{skin:0x8f915a,bone:0xa3a06a,pants:0x6b6640,shoe:0x4a4630},b:{skin:0x8fa548,bone:0x9fb258,pants:0x5d6a2c,shoe:0x3e4a1c},
-  dark:0x120d0a,white:0xf4f0e2,hair:0x1b1610,tongue:0xa04a4a,cord:0xb0101a,eye:0xe8e2d0};
+const ZC={n:{skin:0x7db84a,bone:0xd6d0a0,pants:0x3f4a9a,shoe:0x5a3a22},b:{skin:0x8fc03a,bone:0xcfd48a,pants:0x6a3a8a,shoe:0x3a2412},
+  dark:0x120d0a,white:0xf4f0e2,hair:0x1b1610,tongue:0xd0505a,cord:0xb0101a,eye:0xe8e2d0,tie:0xc01822,cone:0xe8741c,stripe:0xf4f0e2,gold:0xe8c030};
 const ZEDGEO={};const hitMat=new THREE.MeshBasicMaterial({visible:false});
-function zedRig(boss,collect){const G=zedGeo(),K=boss?ZC.b:ZC.n,col=n=>K[n]??ZC[n];const bones=[];const parts=[];
+function zedRig(boss,collect,hat=0){const G=zedGeo(),K=boss?ZC.b:ZC.n,col=n=>K[n]??ZC[n];const bones=[];const parts=[];
   const bone=(x,y,z,par,name)=>{const b=new THREE.Bone();b.position.set(x,y,z);if(name)b.name=name;if(par)par.add(b);bones.push(b);return b};
   const rootB=bone(0,0,0,null,"rootBone");
   const P=(geo,c,x,y,z,sx=1,sy=sx,sz=sx,par=rootB,rx=0,ry=0,rz=0)=>{if(collect)parts.push({geo,c:col(c),par,x,y,z,sx,sy,sz,rx,ry,rz})};
@@ -496,17 +462,20 @@ function zedRig(boss,collect){const G=zedGeo(),K=boss?ZC.b:ZC.n,col=n=>K[n]??ZC[
   P(G.cyl,"bone",0,1.18,-.05,.035,.42,.035);// spine
   for(let i=0;i<4;i++)P(G.rib,"bone",0,1.12+i*.07,.01,.12-.012*Math.abs(i-1.5),.1-.008*Math.abs(i-1.5),.1,rootB,Math.PI/2,0,Math.PI-Math.PI*.17-Math.PI/2);
   P(G.cap,"bone",0,1.12,.075,.018,.12,.018);P(G.cap,"bone",0,1.4,-.02,.035,.2,.035,rootB,0,0,Math.PI/2);
+  P(G.sph,"tie",0,1.43,.12,.03,.025,.025);P(G.cyl,"tie",0,1.34,.125,.03,.09,.012,rootB,0,0,.05);P(G.cone,"tie",0,1.23,.128,.04,.08,.012,rootB,Math.PI,0,.05);
   const arms=[];for(const s of[-1,1]){const a=bone(.22*s,1.4,0,rootB,s<0?"armR":"armL");P(G.sph,"bone",0,0,0,.05,.05,.05,a);
     P(G.cap,"bone",0,-.17,0,.032,.13,.032,a);const f=bone(0,-.34,0,a,"fore");P(G.sph,"bone",0,0,0,.04,.04,.04,f);
     P(G.cap,"bone",0,-.15,0,.028,.12,.028,f);const hd=bone(0,-.32,0,f,"hand");P(G.sph,"skin",0,0,0,.06,.05,.035,hd);
     for(let k=0;k<3;k++)P(G.cap,"skin",(k-1)*.035,-.07,.01,.018,.035,.018,hd,.2);P(G.cap,"skin",.06*s*-1,-.02,.03,.017,.03,.017,hd,0,0,.8*s);arms.push({a,f,s,hd})}
   P(G.cyl,"bone",0,1.5,-.02,.035,.12,.035);const head=bone(0,1.62,0,rootB,"head");
   P(G.skull,"skin",0,0,0,1,1,.95,head);
-  P(G.sph,"white",.055,.07,.11,.06,.06,.05,head);P(G.sph,"dark",.06,.07,.158,.022,.022,.012,head);
+  P(G.sph,"white",.05,.075,.115,.075,.075,.06,head);P(G.sph,"dark",.03,.062,.176,.032,.034,.016,head);P(G.cyl,"hair",.055,.17,.13,.012,.065,.012,head,0,0,1.25);P(G.cyl,"hair",-.07,.16,.125,.012,.06,.012,head,0,0,1.95);
   P(G.sph,"dark",-.06,.07,.12,.052,.055,.03,head);P(G.sph,"dark",0,0,.135,.022,.022,.01,head);
   P(G.sph,"dark",0,-.075,.085,.055,.04,.035,head);P(G.cyl,"white",0,-.045,.11,.045,.02,.006,head);
-  P(G.cap,"tongue",.01,-.13,.12,.028,.06,.014,head,-.35);
+  P(G.cap,"tongue",.035,-.15,.132,.034,.085,.016,head,-.35,0,.25);P(G.cyl,"white",-.017,-.085,.128,.02,.034,.01,head);P(G.cyl,"white",.017,-.085,.128,.02,.034,.01,head);
   for(const hg of G.hair)P(hg,"hair",0,0,0,1,1,1,head);
+  if(hat===1){P(G.cone,"cone",0,.33,0,.1,.26,.1,head,0,0,.16);P(G.cyl,"stripe",0,.3,0,.075,.03,.075,head,0,0,.16);P(G.cyl,"cone",0,.22,0,.125,.015,.125,head,0,0,.16)}
+  if(hat===2){P(G.cyl,"gold",0,.26,0,.13,.05,.13,head);for(let i=0;i<5;i++){const a=i/5*6.283;P(G.cone,"gold",Math.cos(a)*.115,.34,Math.sin(a)*.115,.03,.07,.03,head)}}
   const eye=bone(-.06,.07,.13,head,"danglyEye");P(G.cord,"cord",0,0,0,1,1,1,eye);P(G.sph,"eye",0,-.22,.04,.042,.042,.042,eye);
   P(G.sph,"cord",0,-.22,.077,.022,.022,.008,eye);P(G.sph,"dark",0,-.22,.083,.012,.012,.006,eye);
   return {bones,rootB,parts,arms,legs,head,eye}}
@@ -517,13 +486,13 @@ function mergeZed(R){R.rootB.updateMatrixWorld(true);const pos=[],nor=[],colA=[]
     if(g.index){for(let i=0;i<g.index.count;i++)idx.push(base+g.index.getX(i))}else{for(let i=0;i<gp.count;i++)idx.push(base+i)}}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
   g.setAttribute("color",new THREE.Float32BufferAttribute(colA,3));g.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(si,4));g.setAttribute("skinWeight",new THREE.Float32BufferAttribute(sw,4));g.setIndex(idx);return g}
-function buildZed(boss=false){const key=boss?"b":"n";const R=zedRig(boss,!ZEDGEO[key]);if(!ZEDGEO[key])ZEDGEO[key]=mergeZed(R);
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:boss?0x1f6a10:0x000000,emissiveIntensity:boss?.55:1});
+function buildZed(boss=false,hat=0){if(boss)hat=2;const key=(boss?"b":"n")+hat;const R=zedRig(boss,!ZEDGEO[key],hat);if(!ZEDGEO[key])ZEDGEO[key]=mergeZed(R);
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:boss?0x1f6a10:0x16240c,emissiveIntensity:boss?.55:1});
   const mesh=new THREE.SkinnedMesh(ZEDGEO[key],mat);mesh.frustumCulled=false;mesh.add(R.rootB);mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(R.bones));
   const root=new THREE.Group();root.name="ZedZombie";root.add(mesh);
   for(const {a,f,s} of R.arms){f.rotation.x=-.25;a.rotation.x=-1.35;a.rotation.z=.08*s}R.head.rotation.z=.12;
   const hb=new THREE.Mesh(zedGeo().hitBody,hitMat);hb.position.y=.9;hb.name="hitBody";const hh=new THREE.Mesh(zedGeo().hitHead,hitMat);hh.position.set(0,1.66,.02);hh.name="head";root.add(hb,hh);
-  if(boss)hh.scale.setScalar(1.3);root.userData={arms:R.arms.map(o=>o.a),fores:R.arms.map(o=>o.f),hands:R.arms.map(o=>o.hd),legs:R.legs,head:R.head,eye:R.eye,boss,hits:[hb,hh],mat,baseEm:boss?.55:0,baseEmC:boss?0x1f6a10:0};if(boss)root.scale.setScalar(1.6);return root}
+  R.head.scale.setScalar(1.3);hh.scale.setScalar(boss?1.7:1.3);root.userData={arms:R.arms.map(o=>o.a),fores:R.arms.map(o=>o.f),hands:R.arms.map(o=>o.hd),legs:R.legs,root:R.rootB,head:R.head,eye:R.eye,boss,hits:[hb,hh],mat,baseEm:boss?.55:0,baseEmC:boss?0x1f6a10:0x16240c};if(boss)root.scale.setScalar(1.6);return root}
 // ---- sprite path: used when ART_FILES.zed is set (Dajori's hand-drawn sheet) ----
 const SHEET={cols:4,rows:3,fw:48,fh:64};let zedTex=null,bossTex=null;
 function sheetTex(img){const t=new THREE.Texture(img);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(1/SHEET.cols,1/SHEET.rows);t.needsUpdate=true;return t}
@@ -537,11 +506,12 @@ function spriteFrame(u,row,t,fps=8){const f=Math.floor(t*fps)%SHEET.cols;u.mat.m
 function animZed(m,mode,t){const u=m.userData;if(u.sprite){spriteFrame(u,mode==="atk"?1:mode==="dig"?2:0,t,mode==="atk"?10:7);return}
   const [aR,aL]=u.arms,[lR,lL]=u.legs;
   if(mode==="walk"){const s=Math.sin(t*4.5);lR.rotation.x=s*.45;lL.rotation.x=-s*.45;aR.rotation.x=-1.6+Math.sin(t*2.2)*.18;aL.rotation.x=-1.6+Math.sin(t*2.2+1.5)*.18;u.fores[0].rotation.x=-.35+Math.sin(t*6)*.2;u.fores[1].rotation.x=-.35+Math.sin(t*6+2)*.2;
-    u.head.rotation.z=.12+Math.sin(t*2.25)*.12;u.head.rotation.x=Math.sin(t*4.5)*.06}
-  else if(mode==="dig"){lR.rotation.x=lL.rotation.x=0;aR.rotation.x=-2.7+Math.sin(t*9)*.4;aL.rotation.x=-2.7+Math.sin(t*9+2)*.4;u.head.rotation.x=-.3+Math.sin(t*5)*.1}
-  else if(mode==="atk"){aR.rotation.x=-1.2+Math.sin(t*12)*.6;aL.rotation.x=-1.2-Math.sin(t*12)*.6;u.head.rotation.x=.25+Math.sin(t*12)*.1}
+    u.head.rotation.z=.15+Math.sin(t*3.1)*.22;u.head.rotation.y=Math.sin(t*1.7)*.35;u.head.rotation.x=.1+Math.sin(t*4.5)*.1;
+    const rb=u.root,w=Math.abs(s);rb.rotation.z=Math.sin(t*4.5)*.13;rb.rotation.y=Math.sin(t*2.25+1)*.2;rb.rotation.x=.12+w*.05;rb.position.y=w*.05}
+  else if(mode==="dig"){u.root.rotation.set(0,0,0);u.root.position.y=0;u.head.rotation.y=0;lR.rotation.x=lL.rotation.x=0;aR.rotation.x=-2.7+Math.sin(t*9)*.4;aL.rotation.x=-2.7+Math.sin(t*9+2)*.4;u.head.rotation.x=-.3+Math.sin(t*5)*.1}
+  else if(mode==="atk"){u.root.rotation.set(.22,Math.sin(t*6)*.15,Math.sin(t*12)*.06);u.root.position.y=0;u.head.rotation.y=0;aR.rotation.x=-1.2+Math.sin(t*12)*.6;aL.rotation.x=-1.2-Math.sin(t*12)*.6;u.head.rotation.x=.25+Math.sin(t*12)*.1}
   u.eye.rotation.x=Math.sin(t*5.3)*.5+(mode==="dig"?.4:0);u.eye.rotation.z=Math.sin(t*3.7)*.45}
-function makeZombie(boss){return zedTex?buildSpriteZed(boss):buildZed(boss)}
+function makeZombie(boss){return zedTex?buildSpriteZed(boss):buildZed(boss,Math.random()<.35?1:0)}
 // eased hit reaction: knockback + lean + flash over ~100 ms
 const easeOut=k=>1-(1-k)*(1-k)*(1-k);
 function updHit(z,dt){if(!(z.hitT>0))return;const m=z.mesh,u=m.userData,D=.1;const k0=easeOut(1-z.hitT/D);z.hitT=Math.max(0,z.hitT-dt);const k1=easeOut(1-z.hitT/D),f=z.hitT/D;
@@ -641,7 +611,7 @@ function drawFrame(){const f=$("frame"),w=Math.round(innerWidth*FRAME.x/U),h=Mat
   g.fillStyle="#eee";for(const [x,y,sx,sy] of corners)for(let i=0;i<L;i++){g.fillRect(x+sx*(i+1),y+sy,1,1);g.fillRect(x+sx,y+sy*(i+1),1,1)}
   g.fillStyle="#e22";g.fillRect((w>>1)-1,h>>1,3,1);g.fillRect(w>>1,(h>>1)-1,1,3)}
 addEventListener("resize",()=>{$("frame").width=0;if(CFG.weapon==="camera")drawFrame()});
-let _camK=-1;function camHud(){const k=snapCd>0?Math.round((1-snapCd/SNAP_CD)*6):6;if(k===_camK&&$("shutter").classList.contains("cd")===(snapCd>0))return;_camK=k;pxSet($("ammo"),k>=6?"FILM READY":"FILM "+"▮".repeat(k)+"▯".repeat(6-k),{s:U,c:k>=6?"#9f6":"#fc6",a:"l"});$("shutter").classList.toggle("cd",snapCd>0)}
+let _camK=-1;function camHud(){const k=snapCd>0?Math.round((1-snapCd/SNAP_CD)*6):6;if(k===_camK&&$("shutter").classList.contains("cd")===(snapCd>0))return;_camK=k;pxSet($("ammo"),(innerWidth<420?"FILM\n":"FILM ")+(k>=6?(innerWidth<420?"READY":"READY"):"▮".repeat(k)+"▯".repeat(6-k)),{s:U,c:k>=6?"#9f6":"#fc6",a:"l"});$("shutter").classList.toggle("cd",snapCd>0)}
 // camera frame under the game canvas, for photos (the canvas already has it when Pixel Cam is on)
 function frameCanvas(c){const out=document.createElement("canvas");out.width=c.width;out.height=c.height;const g=out.getContext("2d");
   const v=$("cam");if(camOn&&!(vidTex&&CFG.pixelCam)&&v.videoWidth){const sc=Math.max(out.width/v.videoWidth,out.height/v.videoHeight),w=v.videoWidth*sc,h=v.videoHeight*sc;g.drawImage(v,(out.width-w)/2,(out.height-h)/2,w,h)}
@@ -673,42 +643,25 @@ const _sv=new THREE.Vector3();
 function makeOverrun(fc){const k=3,W=fc.width*k,H=fc.height*k,out=document.createElement("canvas");out.width=W;out.height=H;const g=out.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(fc,0,0,W,H);
   const gr=g.createRadialGradient(W/2,H/2,W*.2,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(90,0,0,.75)");g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.fillStyle="rgba(0,0,0,.72)";g.fillRect(0,0,W,H*.15);g.fillRect(0,H*.8,W,H*.2);
-  const txt=(t,s,c,y)=>{const tc=pxDraw(document.createElement("canvas"),t,{s:1,c,sh:"#000"});const sc=Math.max(1,Math.min(s,Math.floor(W*.92/tc.width)));g.drawImage(tc,(W-tc.width*sc)/2|0,y|0,tc.width*sc,tc.height*sc)};
-  txt("MY ROOM GOT\nOVERRUN",k*3,"#e22",H*.025);txt(`WAVE ${S.wave}   SCORE ${S.score}`,k*2,"#eee",H*.82);
-  if(ART.logo){const L=ART.logo,sc=Math.max(1,Math.floor(Math.min(W*.5/L.width,H*.07/L.height)));g.drawImage(L,(W-L.width*sc)/2|0,H*.875|0,L.width*sc,L.height*sc)}else txt("ZED HEAD GAMES",k*2,"#9c3",H*.88);
-  if(LORE_OVERRUN)txt(LORE_OVERRUN,k*2,"#ffe9a8",H*.945);else txt("SHUTTER OF THE DEAD",k,"#999",H*.95);return out}
+  const txt=(t,s,c,y,maxH)=>{const tc=pxDraw(document.createElement("canvas"),t,{s:1,c,sh:"#000"});const sc=Math.max(1,Math.min(s,Math.floor(W*.92/tc.width),maxH?Math.floor(maxH/tc.height):99));g.drawImage(tc,(W-tc.width*sc)/2|0,y|0,tc.width*sc,tc.height*sc)};
+  txt("MY ROOM GOT\nOVERRUN",k*3,"#e22",H*.025);txt("WAVE "+S.wave+"   SCORE "+S.score,k*2,"#eee",H*.805,H*.05);
+  if(ART.logo){const L=ART.logo,sc=Math.max(1,Math.floor(Math.min(W*.5/L.width,H*.05/L.height)));g.drawImage(L,(W-L.width*sc)/2|0,H*.86|0,L.width*sc,L.height*sc)}else txt("ZED HEAD GAMES",k*2,"#9c3",H*.862,H*.045);
+  if(OVERRUN_LINES.length)txt(OVERRUN_LINES[Math.random()*OVERRUN_LINES.length|0],k*2,"#ffe9a8",H*.915,H*.075);return out}
 async function sharePhoto(){const url=location.href.split(/[?#]/)[0];if(!overFile)return shareRun();
   try{if(navigator.canShare&&navigator.share&&navigator.canShare({files:[overFile]})){await navigator.share({files:[overFile],title:"Shutter of the Dead",text:shareText()+" "+url});return}}catch(e){if(e&&e.name==="AbortError")return}
   const a=document.createElement("a");a.href=URL.createObjectURL(overFile);a.download=overFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);pxSet($("goNote"),"PHOTO SAVED",{s:2,c:"#8f8"})}
 
-// ---------- camera-roll captions (between waves) ----------
-let rollT=0,rollN=0;
+// ---------- text helpers + silly lines ----------
 function wrapPx(t,cols){const out=[];for(const para of String(t).split("\n")){let cur="";for(const w of para.split(/\s+/).filter(Boolean)){if(!cur)cur=w;else if((cur+" "+w).length<=cols)cur+=" "+w;else{out.push(cur);cur=w}}
     while(cur.length>cols){out.push(cur.slice(0,cols));cur=cur.slice(cols)}out.push(cur)}return out.filter((l,i,a)=>l||a.length===1)}
-// Top band under the HUD, pointer-events:none, closes only on its timer, so it never blocks aiming or shooting.
-function showRoll(i){if(!LORE_CAPTIONS.length)return;const c=LORE_CAPTIONS[i%LORE_CAPTIONS.length],el=$("roll");
-  const land=innerWidth>innerHeight,maxH=innerHeight*.35;
-  const hb=[...document.querySelectorAll("#hud > div")].filter(d=>d.id!=="roll"&&d.id!=="msg"&&d.id!=="arrows"&&d.id!=="ammo").map(d=>{let b=0;for(const c of [d,...d.querySelectorAll("*")]){const r=c.getBoundingClientRect();if(r.height&&getComputedStyle(c).display!=="none")b=Math.max(b,r.bottom)}return b});
-  const top=Math.max(...hb,...["recal","mute"].map(id=>{const r=$(id).getBoundingClientRect();return r.height?r.bottom:0}))+(land?6:8);
-  const limit=Math.min(innerHeight*.35,innerHeight-top-4);
-  el.style.top=Math.round(top)+"px";
-  let sc=Math.max(1,Math.min(U,land?2:3)),fits=false;
-  const build=(scale,withFile)=>{const cols=Math.max(14,Math.floor((Math.min(innerWidth*.94,760)-24)/(scale*6))-1);
-    el.replaceChildren();const add=(cls,t,o)=>{const d=document.createElement("div");d.className=cls;pxSet(d,t,o);el.appendChild(d)};
-    const stamp=c.stamp.replace(/^IMG_\d+/, "IMG_"+String(412+i).padStart(4,"0"));
-    add("rs",wrapPx(stamp,cols+6).join("\n"),{s:scale,c:"#1a1612",sh:""});
-    for(const l of c.lines||[])add("rl",wrapPx(l,cols).join("\n"),{s:scale,c:"#1a1612",sh:""});
-    if(c.file&&withFile)add("rf",wrapPx(c.file,cols+6).join("\n"),{s:Math.max(1,scale-1),c:"#4a3c2e",sh:""});
-    el.style.maxHeight="none";el.style.display="block";return el.scrollHeight<=limit+1};
-  // keep the text as large as possible: drop the small file tag before shrinking the font
-  outer:for(let k=sc;k>=1;k--){for(const withFile of [true,false]){fits=build(k,withFile);if(fits){sc=k;break outer}}}
-  el.style.maxHeight=Math.floor(limit)+"px";
-  requestAnimationFrame(()=>el.classList.add("on"));clearTimeout(rollT);rollT=setTimeout(hideRoll,5200)}
-function hideRoll(){const el=$("roll");if(!el||el.style.display==="none")return;clearTimeout(rollT);el.classList.remove("on");setTimeout(()=>{if(!el.classList.contains("on"))el.style.display="none"},220)}
-function loreTitle(){const el=$("loreTitle");if(!el)return;if(!LORE_TITLE){el.style.display="none";return}el.style.display="block";const land=innerWidth>innerHeight&&innerHeight<=500;pxSet(el,wrapPx(LORE_TITLE,Math.floor(innerWidth*(land?.42:.9)/12)).join("\n"),{s:2,c:"#b9a98a"})}
+// tiny wave one-liner: pointer-events:none, fades itself out, never blocks aiming or shooting
+let quipT=0;
+function waveQuip(){const el=$("quip");if(!el||!WAVE_QUIPS.length)return;pxSet(el,"WAVE "+S.wave+"\n"+WAVE_QUIPS[(S.wave-1)%WAVE_QUIPS.length],{s:2,c:"#fc6",fit:1});el.style.opacity=1;clearTimeout(quipT);quipT=setTimeout(()=>{el.style.opacity=0},2000)}
+function hideQuip(){clearTimeout(quipT);const el=$("quip");if(el)el.style.opacity=0}
+function loreTitle(){const el=$("loreTitle");if(!el)return;if(!TITLE_LINE){el.style.display="none";return}el.style.display="block";const land=innerWidth>innerHeight&&innerHeight<=500;pxSet(el,wrapPx(TITLE_LINE,Math.floor(innerWidth*(land?.42:.9)/12)).join("\n"),{s:2,c:"#b9a98a"})}
 
 // ---------- waves ----------
-function nextWave(){S.wave++;S.toSpawn=3+S.wave*2;S.spawnT=1.5;if(S.wave>1)showRoll(rollN++);else flashMsg("WAVE "+S.wave,2000);if(S.wave%3===0)setTimeout(()=>S.mode==="play"&&spawn(true),2500);hud()}
+function nextWave(){S.wave++;S.toSpawn=3+S.wave*2;S.spawnT=1.5;waveQuip();if(S.wave%3===0)setTimeout(()=>S.mode==="play"&&spawn(true),2500);hud()}
 function hurt(){S.hp--;noise(.3,.6);snd(55,.5,"sawtooth",.35,30);S.combo=0;$("dmg").style.opacity=1;setTimeout(()=>$("dmg").style.opacity=0,250);snd(90,.3,"sawtooth",.3);vib(150);shake=Math.max(shake,.45);hud();
   if(S.hp<=0)gameOver()}
 // game-over buttons are disabled for 1.5 s so a shot-tap can't instantly restart
@@ -726,15 +679,19 @@ async function shareRun(){const url=location.href.split(/[?#]/)[0],text=shareTex
   try{await navigator.clipboard.writeText(text+" "+url);pxSet($("goNote"),"COPIED TO CLIPBOARD",{s:2,c:"#8f8"})}catch(e){pxSet($("goNote"),"SHARING NOT SUPPORTED HERE",{s:2,c:"#f88"})}}
 $("share").onclick=e=>{e.stopPropagation();if(e.currentTarget.disabled)return;sharePhoto()};
 function hud(){const hp=Math.max(0,S.hp);
-  if(ART.heart)iconRow($("hearts"),ART.heart,hp,MAX_HP);else pxSet($("hearts"),"♥".repeat(hp)+"♡".repeat(MAX_HP-hp),{s:U+1,c:"#e22",a:"l"});
+  if(ART.heart)iconRow($("hearts"),ART.heart,hp,MAX_HP,U);else pxSet($("hearts"),"♥".repeat(hp)+"♡".repeat(MAX_HP-hp),{s:U+1,c:"#e22",a:"l"});
   if(S.mode==="setup")pxSet($("ammo"),"",{s:U});else if(CFG.weapon==="camera")camHud();else if(S.reloading)pxSet($("ammo"),"RELOADING...",{s:U+1,c:"#fc6",a:"l"});else if(ART.shell)iconRow($("ammo"),ART.shell,S.ammo,MAG);else pxSet($("ammo"),"▮".repeat(S.ammo)+"▯".repeat(MAG-S.ammo),{s:U+1,c:"#fc6",a:"l"});
   pxSet($("score"),String(S.score),{s:U+1,a:"r"});pxSet($("combo"),S.combo>1?"X"+Math.min(S.combo,10)+" COMBO":"",{s:U,c:"#fc3",a:"r"});pxSet($("wave"),S.wave?"WAVE "+S.wave:"SETUP",{s:U,c:"#aaa",a:"r"})}
-function iconRow(el,img,n,tot){const key="i"+n+"/"+tot+U;if(el._pk===key)return;el._pk=key;el.textContent="";const c=document.createElement("canvas");c.className="pt";const w=img.width,h=img.height;c.width=(w+1)*tot;c.height=h;
-  const g=c.getContext("2d");for(let i=0;i<tot;i++){g.globalAlpha=i<n?1:.25;g.drawImage(img,i*(w+1),0)}c.style.width=c.width*(U+1)+"px";c.style.height=h*(U+1)+"px";el.appendChild(c)}
+function iconRow(el,img,n,tot,sc=U+1){const key="i"+n+"/"+tot+U+"/"+sc;if(el._pk===key)return;el._pk=key;el.textContent="";const c=document.createElement("canvas");c.className="pt";const w=img.width,h=img.height;c.width=(w+1)*tot;c.height=h;
+  const g=c.getContext("2d");for(let i=0;i<tot;i++){g.globalAlpha=i<n?1:.25;g.drawImage(img,i*(w+1),0)}c.style.width=c.width*sc+"px";c.style.height=h*sc+"px";el.appendChild(c)}
 // crosshair + muzzle flash: code-drawn pixel stand-ins
-function drawCross(){const c=document.createElement("canvas");c.className="pxi";c.width=c.height=15;const g=c.getContext("2d");g.fillStyle="#000";
-  for(const [x,y,w,h] of [[6,0,3,5],[6,10,3,5],[0,6,5,3],[10,6,5,3]])g.fillRect(x,y,w,h);g.fillStyle="#f33";for(const [x,y,w,h] of [[7,1,1,3],[7,11,1,3],[1,7,3,1],[11,7,3,1],[7,7,1,1]])g.fillRect(x,y,w,h);
-  c.style.width=c.style.height=15*U+"px";$("cross").replaceChildren(c);
+function drawCross(){const c=document.createElement("canvas");c.className="pxi";c.width=c.height=17;const g=c.getContext("2d"),R=new Set(),add=(x,y)=>R.add(x+","+y);
+  for(let y=0;y<17;y++)for(let x=0;x<17;x++){const dx=x-8,dy=y-8;if(Math.abs(Math.hypot(dx,dy)-6.2)<.55&&Math.abs(dx)>1&&Math.abs(dy)>1)add(x,y)}
+  for(let i=0;i<3;i++){add(8,i);add(8,16-i);add(i,8);add(16-i,8)}
+  g.fillStyle="#000";for(const k of R){const [x,y]=k.split(",").map(Number);g.fillRect(x-1,y-1,3,3)}
+  g.fillStyle="#ff3b2e";for(const k of R){const [x,y]=k.split(",").map(Number);g.fillRect(x,y,1,1)}
+  g.fillStyle="#fff";g.fillRect(8,8,1,1);
+  c.style.width=c.style.height=17*U+"px";$("cross").replaceChildren(c);
   const m=document.createElement("canvas");m.className="pxi";m.width=m.height=21;const h=m.getContext("2d");h.fillStyle="#ff9";for(let i=0;i<8;i++){const a=i*Math.PI/4,L=i%2?6:10;for(let r=4;r<L;r++)h.fillRect(10+Math.round(Math.cos(a)*r),10+Math.round(Math.sin(a)*r),1,1)}
   h.fillStyle="#fff";h.fillRect(8,8,5,5);h.fillStyle="#fc4";h.fillRect(9,7,3,1);h.fillRect(9,13,3,1);h.fillRect(7,9,1,3);h.fillRect(13,9,1,3);m.style.width=m.style.height=21*U+"px";$("muzzle").replaceChildren(m)}
 
@@ -771,7 +728,11 @@ function imgTex(img,wrap){const t=new THREE.Texture(img);t.colorSpace=THREE.SRGB
   const stone=ART.tomb?imgTex(ART.tomb):cnv(128,160,(g,w,h)=>{g.fillStyle="#3c3c38";g.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=40+Math.random()*40|0;g.fillStyle=`rgb(${v},${v},${v-4})`;g.fillRect(Math.random()*w|0,Math.random()*h|0,1,1)}
     g.fillStyle="#1d1d1b";for(let i=0;i<8;i++){let x=Math.random()*w,y=Math.random()*h;for(let k=0;k<20;k++){x+=(Math.random()-.5)*4;y+=Math.random()*3;g.fillRect(x|0,y|0,1,1)}}
     for(let i=0;i<120;i++){const x=Math.random()<.5?Math.random()*22:w-Math.random()*22,y=Math.random()<.6?Math.random()*40:Math.random()*h;g.fillStyle=`rgb(${50+Math.random()*30|0},${90+Math.random()*50|0},30)`;g.fillRect(x|0,y|0,2+Math.random()*3|0,2+Math.random()*2|0)}
-    const t=document.createElement("canvas");pxDraw(t,"ZED HEAD\nGAMES",{s:1,c:"#2a2a27",sh:"#6e6e66"});g.save();g.translate(w/2,40);g.rotate(-.06);g.drawImage(t,-t.width,-t.height,t.width*2,t.height*2);g.restore()});
+    const px=(txt,cx,y,sc,rot)=>{const tc=document.createElement("canvas");pxDraw(tc,txt,{s:1,c:"#232320",sh:"#7c7c72"});g.save();g.translate(cx,y+tc.height*sc/2);g.rotate(rot||0);g.drawImage(tc,-tc.width*sc/2,-tc.height*sc/2,tc.width*sc,tc.height*sc);g.restore()};
+    px("R.I.P.",w/2,8,2,0);
+    const SK=[".sssss.","sssssss","skksskk","skksskk","sssksss",".sssss.",".sksks."];SK.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=="."){g.fillStyle=ch==="k"?"#0e0e0c":"#2c2c28";g.fillRect(w/2-10+x*3,36+y*3,3,3);if(ch==="s"){g.fillStyle="#7c7c72";g.fillRect(w/2-10+x*3,36+y*3+3,3,1)}}}));
+    px("ZED HEAD\nGAMES",w/2,66,2,-.05);px("BRB",w/2,112,2,.04);
+    for(const fx of [12,19,108,115]){g.fillStyle="#2f6a22";g.fillRect(fx,146,1,5);g.fillStyle=fx%2?"#e0405a":"#f0d040";g.fillRect(fx-1,143,3,3);g.fillStyle="#fff7c0";g.fillRect(fx,144,1,1)}});
   stone.wrapS=stone.wrapT=THREE.ClampToEdgeWrapping;stone.repeat.set(1/1.7,1/2.2);stone.offset.set(.5,0);
   const ts=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({map:stone}));ts.position.set(0,-.05,-1.0);introScene.add(ts);
   const dd=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.6),new THREE.MeshBasicMaterial({map:dirtTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));dd.rotation.x=-Math.PI/2;dd.position.set(0,.02,.35);introScene.add(dd);
@@ -782,7 +743,7 @@ function imgTex(img,wrap){const t=new THREE.Texture(img);t.colorSpace=THREE.SRGB
   const fogG=new THREE.BufferGeometry();fogG.setAttribute("position",new THREE.Float32BufferAttribute(fp,3));
   const fog=new THREE.Points(fogG,new THREE.PointsMaterial({map:fogT,size:1.4,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));introScene.add(fog);introScene.userData.fog=fog;
 }
-const IZ={mesh:buildZed(false),t:0,ev:0,boss:false,decal:null,phase:"wait",ft:0};
+const IZ={mesh:buildZed(false,1),t:0,ev:0,boss:false,decal:null,phase:"wait",ft:0};
 IZ.mesh.position.set(.05,-2,.35);introScene.add(IZ.mesh);
 let introStart=performance.now();
 // logo pose: right arm reaching forward fingers splayed, left fist across body, left leg stepped forward, head cocked
@@ -846,7 +807,7 @@ function fitIntro(){const W=innerWidth,H=innerHeight,land=W>H;
   const top=tB+Math.max(8,H*.015),bot=sT-Math.max(8,H*.015),band=Math.max(40,bot-top);
   introCam.aspect=W/H;introCam.clearViewOffset();
   const py=v=>{_fp.copy(v).project(introCam);return (1-_fp.y)/2*H};
-  const hi=new THREE.Vector3(0,2.3,-.7),lo=new THREE.Vector3(0,-.05,1.2);
+  const hi=new THREE.Vector3(0,2.6,-.7),lo=new THREE.Vector3(0,-.05,1.2);
   let fov=50,span=0;
   for(let i=0;i<40;i++){introCam.fov=fov;introCam.updateProjectionMatrix();introCam.updateMatrixWorld(true);span=py(lo)-py(hi);if(span<=band||fov>=100)break;fov+=2}
   // vertical shift: move the rendered image so the art's top sits at the band top (or centred if there is spare room)
@@ -859,6 +820,6 @@ updFov();pxStatic();loreTitle();updMute();hud();drawCross();updPixCam();updWeapo
 fitIntro()
 $("loader").style.display="none";introStart=performance.now();
 requestAnimationFrame(loop);
-window.__lore={show:showRoll,hide:hideRoll};window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__AQ=AQ;window.__A={get AC(){return AC},get MG(){return MG},SFX,get muted(){return muted},get voices(){return voices}};window.__snap=()=>snap();window.__CFG=CFG;window.__updPixCam=updPixCam;
+window.__quip=waveQuip;window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__AQ=AQ;window.__A={get AC(){return AC},get MG(){return MG},SFX,get muted(){return muted},get voices(){return voices}};window.__snap=()=>snap();window.__CFG=CFG;window.__updPixCam=updPixCam;
 </script>
 </body></html>

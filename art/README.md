@@ -1,6 +1,6 @@
 # Art slots — Shutter of the Dead
 
-All game art is Dajori's, hand-drawn. Until a file is added, the game uses simple code-built stand-ins.
+The game's art is built in code (procedural pixel art, original to this project, no third-party assets). As of Dec 12, 2026 the bots make the final art; Dajori may replace any of it later. To swap something in, drop a PNG here and point the matching slot at it. Until a file is added, the code-built art is used.
 
 **How to add a sprite:** save the PNG in this `art/` folder, then open `index.html`, find `ART_FILES` near the top of the script, and put the path in the matching slot (for example `zed:"art/zed-sheet.png"`). Draw at 1x pixel size with a transparent background. The game scales it up with nearest-neighbor, so pixels stay crisp.
 
