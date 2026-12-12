@@ -71,6 +71,13 @@ body:has(#overlay.intro) #cross{display:none}
 #mute{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:11;min-width:48px;min-height:48px;padding:6px 10px}
 #mute:active{transform:translateX(-50%) translateY(2px)}
 body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));transform:none}body:has(#overlay.intro) #mute:active{transform:translateY(2px)}
+#roll{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:5;pointer-events:auto;display:none;opacity:0;transition:opacity .2s steps(2);
+  background:#d9d3c2;color:#1a1612;padding:8px 10px;box-shadow:0 0 0 2px #000,5px 5px 0 #0008;max-width:92vw;box-sizing:border-box}
+#roll.on{opacity:1}
+#roll .rs{border-bottom:2px solid #1a161266;padding-bottom:4px;margin-bottom:6px}
+#roll>div{display:flex;justify-content:center}#roll .rl{margin:3px 0}
+#roll .rf{margin-top:6px}
+#loreTitle{margin-top:2px}
 #loader{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#c22;font-size:18px;letter-spacing:3px}
 #loader .bar{width:160px;height:10px;box-shadow:0 0 0 2px #000,0 0 0 4px #c22;overflow:hidden}
 #loader .bar i{display:block;height:100%;width:40%;background:#c22;animation:ld 1s steps(8) infinite}@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
@@ -88,7 +95,7 @@ body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px +
 <div id="hud">
   <div id="tl"><span id="hearts"></span></div>
   <div id="tr"><div id="score"></div><div id="combo"></div><div id="wave"></div></div>
-  <div id="ammo"></div><div id="msg"></div><div id="arrows"></div>
+  <div id="ammo"></div><div id="msg"></div><div id="roll"></div><div id="arrows"></div>
   <button class="btn" id="reload" data-px="RELOAD"></button>
   <button class="btn" id="recal" data-px="RE-CENTER" data-s="2" aria-label="Re-center"></button>
   <button class="btn" id="mark" data-px="MARK BREACH"></button>
@@ -108,6 +115,7 @@ body:has(#overlay.intro) #mute{top:auto;left:auto;right:12px;bottom:calc(150px +
   <div id="pbot">
    <button class="btn" id="start" data-px="START" data-s="4"></button>
    <div id="status"></div>
+   <div id="loreTitle"></div>
    <div data-px="TURN OFF SILENT MODE FOR SOUND" data-s="2" data-c="#999"></div>
    <div data-px="© 2026 ZED HEAD GAMES" data-s="2" data-c="#777"></div>
   </div>
@@ -144,6 +152,47 @@ const ART_FILES={
   ground:""      // art/ground.png      64x64 tiling graveyard dirt for the intro
 };
 const ART={};
+
+// ============ CAMERA-ROLL CAPTIONS (lore) — edit freely ============
+// Shown between waves like a photo-roll entry: a date/place stamp plus up to 3 short lines.
+// Short lines wrap on their own to fit the screen; use "\n" for a manual line break.
+// Written to the Zed Head Games writing guide: place first, calm and dated, documented facts kept
+// separate from claims and theories. No names of real families, witnesses or living people.
+// stamp = the roll entry line; lines = 1-3 lines; file = small source tag at the bottom.
+const LORE_CAPTIONS=[
+  // inspired by a 1950s farmhouse-siege report
+  {stamp:"IMG_0412  YOUR ROOM  NIGHT",
+   lines:["This is your floor.","Oct 9, 1953. A farm family outside Harrow's End, in Tallow County, said small figures came to their farmhouse windows all night.","The county ledger lists the report. It lists no tracks."],
+   file:"FILE: HARROW'S END, 1953 (REPORTED)"},
+  // inspired by 1860s spirit photography and the 1869 fraud trial
+  {stamp:"IMG_0413  YOUR ROOM  NIGHT",
+   lines:["This is your door.","Vesper Row, 1868. A portrait photographer, O. Lund, sold sittings with a faint extra figure standing behind the sitter.","He said it was the dead. In 1872 a court heard the fraud case and let him go."],
+   file:"FILE: LUND PORTRAITS, 1868 (TRIAL RECORDED)"},
+  // inspired by the 1936 staircase ghost photograph
+  {stamp:"IMG_0414  YOUR ROOM  NIGHT",
+   lines:["This is your hallway.","Mar 14, 1931. Two men photographing the staircase at Greywater House said a veiled shape came down the steps toward them.","The print ran in a weekly paper. Whether it shows anyone is still argued."],
+   file:"FILE: GREYWATER HOUSE, 1931 (DISPUTED)"},
+  // inspired by the search after the 1955 farmhouse night
+  {stamp:"IMG_0415  YOUR ROOM  LATE",
+   lines:["This is your window. The boards are on the inside.","The morning after Harrow's End, the constable found one torn screen and footprints that stopped at the fence.","Neighbors said barn owls. The family never changed their account."],
+   file:"FILE: HARROW'S END, 1953 (CLAIMED)"},
+  // inspired by the grieving families who sat for spirit portraits
+  {stamp:"IMG_0416  YOUR ROOM  LATE",
+   lines:["This is your kitchen. The lamp is the only light on.","Lund's customers were mostly families still waiting on letters that had stopped coming.","They paid for one more look. The ledger calls it a sitting fee."],
+   file:"FILE: LUND LEDGER, 1869 (RECORDED)"},
+  // inspired by the disputed examination of the 1936 staircase photo
+  {stamp:"IMG_0417  YOUR ROOM  LATE",
+   lines:["This is your doorway. Look at the frame, not the dark.","One examiner who questioned the two men at Greywater found their story hard to shake.","A later study found a faint second line along every stair."],
+   file:"FILE: GREYWATER HOUSE, 1931 (DISPUTED)"},
+  // fictional wrap-up, no real anchor
+  {stamp:"IMG_0418  YOUR ROOM  LATER",
+   lines:["This is your room. Every door you marked is a window somewhere else.","A family once watched the glass all night.","Count the breaches before you count the shots."],
+   file:""},
+];
+// One quiet line under the title on the tombstone intro. Set to "" to hide.
+const LORE_TITLE="EVERY PHOTO KEEPS SOMETHING. NAMES AND PLACES ARE FICTIONAL.";
+// One line printed on the game-over "my room got overrun" photo. Set to "" to hide.
+const LORE_OVERRUN="FILE: YOUR ROOM. LAST FRAME ON THE ROLL.";
 await Promise.all(Object.entries(ART_FILES).filter(([,s])=>s).map(([k,src])=>new Promise(r=>{const i=new Image();i.onload=()=>{ART[k]=i;r()};i.onerror=()=>{console.warn("art missing",src);r()};i.src=src})));
 
 const $=id=>document.getElementById(id);
@@ -281,10 +330,10 @@ $("start").onclick=async()=>{
   if(await tryCamera())enterGame()};
 $("camRetry").onclick=async e=>{e.stopPropagation();vib(10);if(await tryCamera())enterGame()};
 $("camSkip").onclick=e=>{e.stopPropagation();camOn=false;updPixCam();enterGame()};
-function resetRun(){S.hp=MAX_HP;S.score=0;S.combo=0;S.wave=0;S.ammo=MAG;S.reloading=false;S.toSpawn=0;
+function resetRun(){hideRoll();S.hp=MAX_HP;S.score=0;S.combo=0;S.wave=0;S.ammo=MAG;S.reloading=false;S.toSpawn=0;
   for(const z of zombies.slice())killZ(z,true);for(const b of S.breaches){b.hp=0;if(b.crack){scene.remove(b.crack);b.crack=null}}
   clearParts();$("dmg").style.opacity=0}
-function startSetup(){resetRun();S.mode="setup";for(const b of S.breaches){scene.remove(b.mesh)}S.breaches=[];
+function startSetup(){hideRoll();rollN=0;resetRun();S.mode="setup";for(const b of S.breaches){scene.remove(b.mesh)}S.breaches=[];
   ["mark","begin","floorBtn"].forEach(i=>$(i).style.display="flex");$("setupBox").style.display="block";$("reload").style.display="none";$("shutter").style.display="none";updWeapon();ghost.visible=false;ring.visible=false;
   flashMsg("1) AIM AT THE FLOOR, SET FLOOR\n2) AIM AT DOORS, MARK BREACH\n3) BEGIN"+(S.motionNote?"\n"+S.motionNote:""),5000);hud()}
 // floor plane + calibration ghost
@@ -554,13 +603,33 @@ function makeOverrun(fc){const k=3,W=fc.width*k,H=fc.height*k,out=document.creat
   const txt=(t,s,c,y)=>{const tc=pxDraw(document.createElement("canvas"),t,{s:1,c,sh:"#000"});const sc=Math.max(1,Math.min(s,Math.floor(W*.92/tc.width)));g.drawImage(tc,(W-tc.width*sc)/2|0,y|0,tc.width*sc,tc.height*sc)};
   txt("MY ROOM GOT\nOVERRUN",k*3,"#e22",H*.025);txt(`WAVE ${S.wave}   SCORE ${S.score}`,k*2,"#eee",H*.82);
   if(ART.logo){const L=ART.logo,sc=Math.max(1,Math.floor(Math.min(W*.5/L.width,H*.07/L.height)));g.drawImage(L,(W-L.width*sc)/2|0,H*.875|0,L.width*sc,L.height*sc)}else txt("ZED HEAD GAMES",k*2,"#9c3",H*.88);
-  txt("SHUTTER OF THE DEAD",k,"#999",H*.95);return out}
+  if(LORE_OVERRUN)txt(LORE_OVERRUN,k,"#c9b896",H*.965);else txt("SHUTTER OF THE DEAD",k,"#999",H*.95);return out}
 async function sharePhoto(){const url=location.href.split(/[?#]/)[0];if(!overFile)return shareRun();
   try{if(navigator.canShare&&navigator.share&&navigator.canShare({files:[overFile]})){await navigator.share({files:[overFile],title:"Shutter of the Dead",text:shareText()+" "+url});return}}catch(e){if(e&&e.name==="AbortError")return}
   const a=document.createElement("a");a.href=URL.createObjectURL(overFile);a.download=overFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);pxSet($("goNote"),"PHOTO SAVED",{s:2,c:"#8f8"})}
 
+// ---------- camera-roll captions (between waves) ----------
+let rollT=0,rollN=0,rollShown=0;
+function wrapPx(t,cols){const out=[];for(const para of String(t).split("\n")){let cur="";for(const w of para.split(/\s+/).filter(Boolean)){if(!cur)cur=w;else if((cur+" "+w).length<=cols)cur+=" "+w;else{out.push(cur);cur=w}}
+    while(cur.length>cols){out.push(cur.slice(0,cols));cur=cur.slice(cols)}out.push(cur)}return out.filter((l,i,a)=>l||a.length===1)}
+function rollScale(){return Math.max(2,Math.min(U,3))}
+function showRoll(i){if(!LORE_CAPTIONS.length)return;const c=LORE_CAPTIONS[i%LORE_CAPTIONS.length],el=$("roll"),sc=rollScale(),cols=Math.max(14,Math.floor(innerWidth*.86/(sc*6))-1);
+  el.replaceChildren();const add=(cls,t,o)=>{const d=document.createElement("div");d.className=cls;pxSet(d,t,o);el.appendChild(d)};
+  const stamp=c.stamp.replace(/^IMG_\d+/, "IMG_"+String(412+i).padStart(4,"0"));
+  {const d=document.createElement("div");d.className="rs";const row=document.createElement("div");row.style.cssText="display:flex;flex-direction:column;align-items:center;gap:2px;width:100%";
+    const t1=document.createElement("canvas");pxDraw(t1,stamp,{s:sc,c:"#1a1612",sh:""});const t2=document.createElement("canvas");pxDraw(t2,"TAP TO CLOSE",{s:Math.max(1,sc-1),c:"#6a5a48",sh:""});
+    row.append(t1,t2);d.appendChild(row);el.appendChild(d)}
+  for(const l of c.lines||[])add("rl",wrapPx(l,cols).join("\n"),{s:sc,c:"#1a1612",sh:""});
+  if(c.file)add("rf",wrapPx(c.file,cols+6).join("\n"),{s:Math.max(1,sc-1),c:"#5a4a3a",sh:""});
+  el.style.display="block";rollShown=performance.now();requestAnimationFrame(()=>el.classList.add("on"));clearTimeout(rollT);rollT=setTimeout(hideRoll,5200)}
+function hideRoll(){if(performance.now()-rollShown<700)return;const el=$("roll");if(!el||el.style.display==="none")return;clearTimeout(rollT);el.classList.remove("on");setTimeout(()=>{if(!el.classList.contains("on"))el.style.display="none"},220)}
+$("roll").addEventListener("pointerdown",e=>{e.stopPropagation();hideRoll()});
+$("roll").addEventListener("pointerup",e=>e.stopPropagation());
+addEventListener("pointerdown",()=>hideRoll(),true);
+function loreTitle(){const el=$("loreTitle");if(!el)return;if(!LORE_TITLE){el.style.display="none";return}el.style.display="block";pxSet(el,wrapPx(LORE_TITLE,Math.floor(innerWidth*.9/12)).join("\n"),{s:2,c:"#b9a98a"})}
+
 // ---------- waves ----------
-function nextWave(){S.wave++;S.toSpawn=3+S.wave*2;S.spawnT=1.5;flashMsg("WAVE "+S.wave,2000);if(S.wave%3===0)setTimeout(()=>S.mode==="play"&&spawn(true),2500);hud()}
+function nextWave(){S.wave++;S.toSpawn=3+S.wave*2;S.spawnT=1.5;if(S.wave>1)showRoll(rollN++);else flashMsg("WAVE "+S.wave,2000);if(S.wave%3===0)setTimeout(()=>S.mode==="play"&&spawn(true),2500);hud()}
 function hurt(){S.hp--;noise(.3,.6);snd(55,.5,"sawtooth",.35,30);S.combo=0;$("dmg").style.opacity=1;setTimeout(()=>$("dmg").style.opacity=0,250);snd(90,.3,"sawtooth",.3);vib(150);shake=Math.max(shake,.45);hud();
   if(S.hp<=0)gameOver()}
 // game-over buttons are disabled for 1.5 s so a shot-tap can't instantly restart
@@ -687,10 +756,10 @@ function step(now,rdt){if(CU.flash.value>0)CU.flash.value=Math.max(0,CU.flash.va
   for(let i=scene.children.length-1;i>=0;i--){const c=scene.children[i];if(c.userData.fade){c.material.opacity-=dt*.6;if(c.material.opacity<=0){scene.remove(c);c.material.dispose()}}}
   if(S.mode==="play"||S.mode==="setup")updArrows();
   present(scene,camera)}
-updFov();pxStatic();updMute();hud();drawCross();updPixCam();updWeapon();lensLbl();lagLbl();
+updFov();pxStatic();loreTitle();updMute();hud();drawCross();updPixCam();updWeapon();lensLbl();lagLbl();
 {const tw=Math.max(2,Math.min(8,Math.floor(innerWidth*.9/66)));pxSet($("title"),"SHUTTER\nOF THE DEAD",{s:tw,c:"#d21",sh:"#300"})}
 $("loader").style.display="none";introStart=performance.now();
 requestAnimationFrame(loop);
-window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__AQ=AQ;window.__A={get AC(){return AC},get MG(){return MG},SFX,get muted(){return muted},get voices(){return voices}};window.__snap=()=>snap();window.__CFG=CFG;window.__updPixCam=updPixCam;
+window.__lore={show:showRoll,hide:hideRoll};window.__S=S;window.__cam=camera;window.__ori=ori;window.__gameOver=gameOver;window.__Z=zombies;window.__R=renderer;window.__AQ=AQ;window.__A={get AC(){return AC},get MG(){return MG},SFX,get muted(){return muted},get voices(){return voices}};window.__snap=()=>snap();window.__CFG=CFG;window.__updPixCam=updPixCam;
 </script>
 </body></html>
